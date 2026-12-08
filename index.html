@@ -292,8 +292,10 @@ const POSITIONS = [
   { id: "dsL", label: "Driveshaft L", type: "driveshaft" },
   { id: "dsR", label: "Driveshaft R", type: "driveshaft" },
 ];
-const TYPES = { engine: "Engine", gearbox: "Gearbox", diff: "Diff", damper: "Damper", driveshaft: "Driveshaft" };
-const posLabel = id => POSITIONS.find(p => p.id === id)?.label || "—";
+const TYPES = { other: "Other car part", engine: "Engine", gearbox: "Gearbox", diff: "Diff", damper: "Damper", driveshaft: "Driveshaft" };
+const LIFE = { engine: 1200, gearbox: 900, diff: 1000, damper: 300, driveshaft: 600, other: 0 };
+const posLabel = id => id === "car" ? "Car" : (POSITIONS.find(p => p.id === id)?.label || "—");
+const milesText = p => p.lifeMiles ? (p.usedMiles + "/" + p.lifeMiles + " mi") : (p.usedMiles + " mi");
 
 function seed() {
   const h = (d, who, text) => ({ t: addDays(d) + "T10:00:00", who, text });
@@ -377,7 +379,7 @@ function lifeState(p) {
 }
 function safetyState(d) { const n = daysTo(d); return { n, cls: n < 0 ? "crit" : n <= 60 ? "crit" : n <= 120 ? "warn" : "ok" }; }
 function daysText(n) { if (n < 0) return `Expired ${-n} days ago`; if (n === 0) return "Expires today"; if (n < 60) return `${n} days left`; const m = Math.round(n / 30.4); return m < 24 ? `${m} months left` : `${Math.round(n / 365)} years left`; }
-const statusPill = p => ({ fitted: `<span class="pill ok">On car · ${esc(posLabel(p.position))}</span>`, stock: `<span class="pill info">In stock</span>`, rebuild: `<span class="pill warn">At rebuild</span>`, scrapped: `<span class="pill neutral">Scrapped</span>` }[p.status]);
+const statusPill = p => ({ fitted: `<span class="pill ok">On car${p.position === "car" ? "" : " · " + esc(posLabel(p.position))}</span>`, stock: `<span class="pill info">In stock</span>`, rebuild: `<span class="pill warn">At rebuild</span>`, scrapped: `<span class="pill neutral">Scrapped</span>` }[p.status]);
 const lifeBar = p => { if (!p.lifeMiles) return ""; const l = lifeState(p); return `<div class="life" aria-label="${Math.round(l.pct * 100)}% of life used"><i class="${l.cls}" style="width:${Math.min(100, l.pct * 100)}%"></i></div>`; };
 
 /* ---------- toast ---------- */
@@ -458,7 +460,7 @@ function slot(pos, wide) {
   const p = fittedAt(pos.id);
   if (!p) return `<button class="slot empty${wide ? " wide" : ""}" data-act="emptyslot:${pos.id}"><span class="pos">${esc(pos.label)}</span><span class="nm">Nothing fitted</span><span class="mi">Scan a part to fit it here</span></button>`;
   const l = lifeState(p);
-  return `<button class="slot${wide ? " wide" : ""}" data-act="part:${p.tag}"><span class="pos">${esc(pos.label)}</span><span class="nm">${esc(p.supplier)} ${esc(p.name)}</span><span class="mi mono">${p.usedMiles} / ${p.lifeMiles} mi</span>${lifeBar(p)}</button>`;
+  return `<button class="slot${wide ? " wide" : ""}" data-act="part:${p.tag}"><span class="pos">${esc(pos.label)}</span><span class="nm">${esc(p.supplier)} ${esc(p.name)}</span><span class="mi mono">${milesText(p)}</span>${lifeBar(p)}</button>`;
 }
 function viewCar() {
   const P = id => POSITIONS.find(p => p.id === id);
@@ -474,6 +476,10 @@ function viewCar() {
   <section class="stack">
     <h3 class="h-sec">Driveshafts</h3>
     <div class="corners">${slot(P("dsL"))}${slot(P("dsR"))}</div>
+  </section>
+  <section class="stack">
+    <h3 class="h-sec">Other parts on the car</h3>
+    <div class="list">${(() => { const o = S.parts.filter(p => p.status === "fitted" && p.position === "car"); return o.length ? o.map(p => `<button class="row" data-act="part:${p.tag}"><span class="main"><span class="t">${esc(p.name)}</span><span class="s" style="display:block"><span class="tag">${esc(p.tag)}</span> ${esc(p.supplier)}</span></span><span class="end mono small">${milesText(p)}</span><span class="chev">›</span></button>`).join("") : `<div class="row"><span class="main muted">Guards, brackets, lights and anything else you fit shows here.</span></div>`; })()}</div>
   </section>
   <div class="notice">Life bars turn amber at 75% and red at 90% of the stage-mile limit. Log each event's stage miles and every fitted part updates.</div>`;
 }
@@ -672,6 +678,7 @@ function openPart(tag) {
   openSheet(esc(p.name), `
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${statusPill(p)}${p.lifeMiles ? `<span class="pill ${l.cls}">${Math.round(l.pct * 100)}% life used</span>` : ""}</div>
     ${p.lifeMiles ? `<div><div style="display:flex;justify-content:space-between" class="small"><span class="mono">${p.usedMiles} mi used</span><span class="muted mono">${l.left} mi left of ${p.lifeMiles}</span></div>${lifeBar(p)}</div>` : ""}
+    ${p.lifeMiles ? "" : `<div class="small muted mono">${p.usedMiles} stage miles used · no life limit</div>`}
     ${actions}
     <div class="detailgrid">
       <div><span>Supplier</span><b>${esc(p.supplier) || "—"}</b></div>
@@ -679,6 +686,7 @@ function openPart(tag) {
       <div><span>Serial</span><b class="mono">${esc(p.serial) || "—"}</b></div>
       <div><span>Cost</span><b>${p.cost ? gbp(p.cost) : "—"}</b></div>
     </div>
+    <button class="linkbtn" data-act="edit:${p.tag}" style="align-self:flex-start">Edit details</button>
     <section class="stack"><span class="lbl">History</span><ul class="timeline">${[...p.history].reverse().map(x => `<li><div><div>${esc(x.text)}</div><div class="when">${esc(x.who)} · ${fmtDate(x.t)}</div></div></li>`).join("")}</ul></section>
     <section class="stack"><span class="lbl">Tag label</span><div class="label">${qrSvg(p.tag)}<div><div class="lt">${esc(p.tag)}</div><div class="ln">${esc(p.name)}</div><div class="ls">${esc(p.supplier)} ${esc(p.serial)}</div></div></div></section>`,
     `<div class="tag" style="display:inline-block;margin-bottom:6px">${esc(p.tag)}</div>`);
@@ -687,11 +695,15 @@ function openPart(tag) {
 /* fit */
 function openFit(tag, preset) {
   const p = partBy(tag);
+  if (p.type === "other") {
+    p.status = "fitted"; p.position = "car"; p.history.push({ t: nowIso(), who: S.mechanic, text: "Fitted to car" });
+    logAct(`${p.tag} ${p.name} fitted to car`); save(); closeSheet(); render(); toast(`${p.tag} fitted to car`); return;
+  }
   const opts = POSITIONS.filter(x => x.type === p.type);
   let sel = preset || (opts.find(o => !fittedAt(o.id)) || opts[0]).id;
   const draw = () => {
     openSheet(`Fit ${esc(p.tag)}`, `
-      <p style="margin:0">${esc(p.supplier)} ${esc(p.name)} · <span class="mono">${p.usedMiles}/${p.lifeMiles} mi</span></p>
+      <p style="margin:0">${esc(p.supplier)} ${esc(p.name)} · <span class="mono">${milesText(p)}</span></p>
       <div class="stack"><span class="lbl">Where is it going?</span><div class="choice">${opts.map(o => { const cur = fittedAt(o.id); return `<button data-pick="${o.id}" aria-pressed="${sel === o.id}"><div class="pos">${esc(o.label)}</div><div class="s">${cur ? "Replaces " + esc(cur.tag) : "Empty"}</div></button>`; }).join("")}</div></div>
       ${fittedAt(sel) ? `<div class="notice">${esc(fittedAt(sel).tag)} comes off and goes back to stock. Scan it afterwards to send it for rebuild if needed.</div>` : ""}
       <button class="btn primary block" id="doFit">Confirm fit to ${esc(posLabel(sel))}</button>`);
@@ -713,7 +725,7 @@ function openRemove(tag) {
   const draw = () => {
     const note = $("#rmNote")?.value || "";
     openSheet(`Remove ${esc(p.tag)}`, `
-      <p style="margin:0">${esc(p.name)} from <b>${esc(posLabel(p.position))}</b> · <span class="mono">${p.usedMiles}/${p.lifeMiles} mi</span></p>
+      <p style="margin:0">${esc(p.name)} from <b>${esc(posLabel(p.position))}</b> · <span class="mono">${milesText(p)}</span></p>
       <div class="stack"><span class="lbl">Why?</span><div class="chips">${["Scheduled", "Damaged", "Failed", "Swap"].map(r => `<button class="chip" data-r="${r}" aria-pressed="${reason === r}">${r}</button>`).join("")}</div></div>
       <div class="stack"><span class="lbl">Where does it go?</span><div class="chips">${[["stock", "Back to stock"], ["rebuild", "Send for rebuild"], ["scrapped", "Scrap"]].map(([k, l]) => `<button class="chip" data-d="${k}" aria-pressed="${dest === k}">${l}</button>`).join("")}</div></div>
       <div class="field"><label for="rmNote">Note (optional)</label><textarea id="rmNote" placeholder="e.g. bent on SS4, leaking at top mount">${esc(note)}</textarea></div>
@@ -773,7 +785,7 @@ function openRegister(code) {
   const ok = /^RT-\d{4}$/.test(code || "") && !partBy(code);
   const next = tagCode(nextFree());
   const preName = ok ? (S.tagNames[code] || "") : "";
-  const preType = guessType(preName);
+  const preType = guessType(preName) || "other";
   openSheet(code ? "New tag" : "Register a part", `
     ${code ? `<div class="notice">Tag <span class="mono">${esc(code)}</span> isn't registered yet${preName ? `. It was printed as <b>${esc(preName)}</b>` : ""}. Add the part it's stuck to.</div>` : ""}
     <form class="stack" id="regForm">
@@ -787,7 +799,7 @@ function openRegister(code) {
         <div class="field"><label for="rSer">Serial</label><input id="rSer" class="mono"></div>
       </div>
       <div class="grid2">
-        <div class="field"><label for="rLife">Life (stage mi)</label><input id="rLife" type="number" inputmode="numeric" value="300"></div>
+        <div class="field"><label for="rLife">Life (stage mi)</label><input id="rLife" type="number" inputmode="numeric" value="${LIFE[preType] || ""}" placeholder="No limit"></div>
         <div class="field"><label for="rCost">Cost (£)</label><input id="rCost" type="number" inputmode="decimal"></div>
       </div>
       <p class="small muted" style="margin:0"><b>Tag</b> is your own ID for this part, held in its QR sticker. The next free number is filled in; only change it to match a sticker you've already put on the part. <b>Serial</b> is the maker's number stamped on the part.</p>
@@ -801,6 +813,10 @@ function openRegister(code) {
     S.parts.push(p); logAct(`${tag} ${p.name} registered`); save(); render(); openPart(tag); toast(`${tag} added to stock`);
   });
   $("#rTag").addEventListener("input", e => e.target.setCustomValidity(""));
+  let lifeTouched = false, typeTouched = false;
+  $("#rLife").addEventListener("input", () => lifeTouched = true);
+  $("#rType").addEventListener("change", () => { typeTouched = true; if (!lifeTouched) $("#rLife").value = LIFE[$("#rType").value] || ""; });
+  $("#rName").addEventListener("input", () => { if (typeTouched) return; const g = guessType($("#rName").value) || "other"; $("#rType").value = g; if (!lifeTouched) $("#rLife").value = LIFE[g] || ""; });
 }
 
 /* event */
@@ -913,6 +929,33 @@ $("#restoreInput").addEventListener("change", async e => {
   try { confirmRestore(await f.text()); } catch { openBackup("Couldn't read that file."); }
 });
 
+function openEditPart(tag) {
+  const p = partBy(tag); if (!p) return; const fitted = p.status === "fitted";
+  openSheet("Edit " + esc(p.tag), `
+    <form class="stack" id="editForm">
+      <div class="field"><label for="eName">Name</label><input id="eName" value="${esc(p.name)}" required maxlength="50"></div>
+      <div class="field"><label for="eType">Type</label><select id="eType"${fitted ? " disabled" : ""}>${Object.entries(TYPES).map(([k, v]) => `<option value="${k}"${k === p.type ? " selected" : ""}>${v}</option>`).join("")}</select>${fitted ? `<span class="small muted">To change the type, remove the part from the car first.</span>` : ""}</div>
+      <div class="grid2">
+        <div class="field"><label for="eSup">Supplier</label><input id="eSup" value="${esc(p.supplier)}"></div>
+        <div class="field"><label for="ePno">Part no.</label><input id="ePno" class="mono" value="${esc(p.partNo)}"></div>
+      </div>
+      <div class="field"><label for="eSer">Serial</label><input id="eSer" class="mono" value="${esc(p.serial)}"></div>
+      <div class="grid2">
+        <div class="field"><label for="eLife">Life (stage mi)</label><input id="eLife" type="number" inputmode="numeric" value="${p.lifeMiles || ""}" placeholder="No limit"></div>
+        <div class="field"><label for="eCost">Cost (£)</label><input id="eCost" type="number" inputmode="decimal" value="${p.cost || ""}"></div>
+      </div>
+      <button class="btn primary block" type="submit">Save</button>
+    </form>`);
+  $("#editForm").addEventListener("submit", e => {
+    e.preventDefault();
+    p.name = $("#eName").value.trim(); if (!fitted) p.type = $("#eType").value;
+    p.supplier = $("#eSup").value.trim(); p.partNo = $("#ePno").value.trim(); p.serial = $("#eSer").value.trim();
+    p.lifeMiles = Math.max(0, Number($("#eLife").value) || 0); p.cost = Math.max(0, Number($("#eCost").value) || 0);
+    p.history.push({ t: nowIso(), who: S.mechanic, text: "Details edited" }); logAct(`${p.tag} details edited`);
+    save(); render(); openPart(tag); toast("Saved");
+  });
+}
+
 function openReset() {
   openSheet("Start fresh?", `<p style="margin:0">This clears the sample car, parts, dates and history from this phone, so you can enter your own. Save a backup first if you want to keep anything.</p>
     <div class="bigbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="doClear">Clear everything</button></div>
@@ -963,7 +1006,7 @@ document.addEventListener("click", e => {
   const [a, v] = el.dataset.act.split(/:(.*)/s);
   ({
     scan: openScan, event: openEvent, reset: openReset,
-    backup: () => openBackup(), carsetup: () => openCarSetup(false), addcons: openAddCons, dobackup: doBackup, copybackup: copyBackup, pickrestore: () => $("#restoreInput").click(),
+    backup: () => openBackup(), edit: () => openEditPart(v), carsetup: () => openCarSetup(false), addcons: openAddCons, dobackup: doBackup, copybackup: copyBackup, pickrestore: () => $("#restoreInput").click(),
     pasterestore: () => { const v = ($("#pasteIn").value || "").trim(); v ? confirmRestore(v) : openBackup("Paste the backup text first."); },
     tags: () => { T = null; setTab("tags"); }, print: printTags,
     photo: () => { stopCam(); $("#photoInput").click(); },
