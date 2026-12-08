@@ -3,24 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" id="metaTheme">
-<title>RallyTrack — Rally Car Parts &amp; Scrutineering Tracker</title>
-<meta name="description" content="Rally car parts, stage mileage, consumables, safety expiry, and QR tag tracker.">
+<title>RallyTrack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
-:root {
-  --bg: #eef0f3;
+/* Layout: a single phone-width column (centred on desktop) — top bar, scrolling view, sticky tab bar with a raised Scan button. */
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #e9ecef;
   --surface: #ffffff;
-  --surface-2: #f4f6f8;
-  --line: #d6dce2;
+  --surface-2: #f3f5f7;
+  --line: #d5dadf;
   --fg: #141a21;
-  --muted: #586470;
-  --accent: #e05a12;
+  --muted: #5b6672;
+  --accent: #e05a12;        /* rally orange */
   --accent-fg: #ffffff;
   --accent-soft: #fde8db;
-  --ok: #1f8a4c; --ok-soft: #dcf2e4;
+  --ok: #1f8a4c;  --ok-soft: #dcf2e4;
   --warn: #b7791f; --warn-soft: #fbefd5;
   --crit: #c62828; --crit-soft: #fbe0e0;
   --info: #2b5c8a; --info-soft: #dde9f5;
@@ -29,214 +27,193 @@
   --f-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
-:root.dark {
-  --bg: #0f1418;
-  --surface: #182027;
-  --surface-2: #1f2932;
-  --line: #2c3843;
-  --fg: #eef2f5;
-  --muted: #95a3b0;
-  --accent: #ff7a33;
-  --accent-fg: #1a0d05;
-  --accent-soft: #3a2214;
-  --ok: #4cc27d; --ok-soft: #173326;
-  --warn: #e3ac4c; --warn-soft: #3a2d14;
-  --crit: #ff6b6b; --crit-soft: #3d1a1c;
-  --info: #7fb0e0; --info-soft: #18293a;
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1418; --surface: #182027; --surface-2: #1f2932; --line: #2c3843;
+  --fg: #eef2f5; --muted: #95a3b0; --accent: #ff7a33; --accent-fg: #1a0d05; --accent-soft: #3a2214;
+  --ok: #4cc27d; --ok-soft: #173326; --warn: #e3ac4c; --warn-soft: #3a2d14;
+  --crit: #ff6b6b; --crit-soft: #3d1a1c; --info: #7fb0e0; --info-soft: #18293a;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0f1418; --surface: #182027; --surface-2: #1f2932; --line: #2c3843;
+  --fg: #eef2f5; --muted: #95a3b0; --accent: #ff7a33; --accent-fg: #1a0d05; --accent-soft: #3a2214;
+  --ok: #4cc27d; --ok-soft: #173326; --warn: #e3ac4c; --warn-soft: #3a2d14;
+  --crit: #ff6b6b; --crit-soft: #3d1a1c; --info: #7fb0e0; --info-soft: #18293a;
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; overscroll-behavior-y: none; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
 body.locked { overflow: hidden; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.45; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
-.app { min-height: 100%; display: flex; flex-direction: column; }
-.wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.app { max-width: 460px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; background: var(--bg); }
+@media (min-width: 520px) { .app { border-left: 1px solid var(--line); border-right: 1px solid var(--line); } }
 
-.top { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
-.top-inner { height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.brand { background: none; border: 0; padding: 0; font-family: var(--f-display); font-weight: 800; font-size: 24px; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line);
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; align-items: center; gap: 12px; }
+.brand { font-family: var(--f-display); font-weight: 800; font-size: 22px; letter-spacing: .02em; text-transform: uppercase; line-height: 1; }
 .brand span { color: var(--accent); }
+.proto { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; }
+.who { margin-left: auto; display: flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px 6px 8px; font-weight: 600; font-size: 14px; }
+.who .dot { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
 
-.dnav { display: none; align-items: center; gap: 24px; }
-.dnav button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.dnav button[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
-.dnav button:hover { color: var(--fg); }
+main { flex: 1; padding-block: 16px 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 18px; }
 
-.top-actions { display: flex; align-items: center; gap: 8px; }
-.iconbtn { width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; }
-.who { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px 5px 6px; font-weight: 600; font-size: 14px; white-space: nowrap; }
-.who .dot { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
-
-main { flex: 1; padding-block: 20px 96px; display: flex; flex-direction: column; gap: 18px; }
-
-.tabs { position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); padding: 4px 8px max(6px, env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; }
-.tab { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; color: var(--muted); font-size: 11px; font-weight: 600; }
-.tab svg, .scanbtn svg { width: 22px; height: 22px; }
+.tabs { position: sticky; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line);
+  padding-top: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; }
+.tab { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.tab svg { width: 24px; height: 24px; }
 .tab[aria-current="page"] { color: var(--accent); }
-.scanwrap { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: var(--accent); }
-.scanbtn { margin-top: -24px; width: 58px; height: 58px; border-radius: 50%; border: 4px solid var(--surface); background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; box-shadow: 0 4px 14px rgba(224,90,18,.35); }
-
-.home-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-.car-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-.tags-grid { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; }
-@media (min-width: 960px) {
-  .home-grid { grid-template-columns: 5fr 7fr; align-items: start; }
-  .car-grid { grid-template-columns: repeat(3, 1fr); align-items: start; }
-  .tags-grid { grid-template-columns: 7fr 5fr; }
-}
+.scanbtn { margin-top: -26px; justify-self: center; width: 68px; height: 68px; border-radius: 50%; border: 4px solid var(--surface); background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; box-shadow: 0 4px 14px rgba(224,90,18,.35); }
+.scanbtn svg { width: 30px; height: 30px; }
+.scanwrap { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 700; color: var(--accent); }
 
 h1, h2, h3 { margin: 0; text-wrap: balance; }
-.h-sec { font-family: var(--f-display); font-weight: 700; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.linkbtn { font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; }
-.linkbtn:hover { text-decoration: underline; }
+.h-sec { font-family: var(--f-display); font-weight: 700; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.h-sec a, .linkbtn { font-family: var(--f-body); text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; }
 .stack { display: flex; flex-direction: column; gap: 10px; }
 .mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
-.small { font-size: 13px; }
+.small { font-size: 14px; }
 
-.carcard { background: var(--fg); color: var(--bg); border: 0; width: 100%; text-align: left; border-radius: 16px; padding: 18px; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
-.carcard::after { content: ""; position: absolute; right: -48px; bottom: -48px; width: 112px; height: 112px; border-radius: 50%; border: 12px solid var(--accent); opacity: .85; pointer-events: none; }
-.carhead { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
-.carno { background: var(--surface); color: var(--fg); font-family: var(--f-display); font-weight: 800; font-size: 32px; width: 64px; height: 64px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+/* Car hero */
+button.carcard { border: 0; width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.carcard { background: var(--fg); color: var(--bg); border-radius: 14px; padding: 16px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 12px; position: relative; overflow: hidden; }
+.carcard::after { content: ""; position: absolute; right: -48px; bottom: -48px; width: 110px; height: 110px; border-radius: 50%; border: 12px solid var(--accent); opacity: .85; }
+.carcard > * { position: relative; z-index: 1; }
+.carno { grid-row: span 2; align-self: center; z-index: 1; background: var(--surface); color: var(--fg); font-family: var(--f-display); font-weight: 800; font-size: 34px; width: 64px; height: 64px; border-radius: 10px; display: grid; place-items: center; }
 .carname { font-family: var(--f-display); font-weight: 700; font-size: 24px; line-height: 1.05; text-transform: uppercase; letter-spacing: .02em; }
-.carmeta { font-size: 14px; opacity: .78; margin-top: 2px; }
-.carstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--bg) 25%, transparent); position: relative; z-index: 1; }
+.carmeta { font-size: 14px; opacity: .75; }
+.carstats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; z-index: 1; }
+.carstats div { border-top: 1px solid color-mix(in srgb, var(--bg) 25%, transparent); padding-top: 8px; }
 .carstats b { display: block; font-family: var(--f-mono); font-size: 18px; }
-.carstats span { font-size: 12px; opacity: .75; }
+.carstats span { font-size: 12px; opacity: .7; text-transform: uppercase; letter-spacing: .06em; }
 
 .bigbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 16px; min-height: 48px; font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
-.btn svg { width: 18px; height: 18px; flex: none; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 14px; min-height: 52px; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn svg { width: 20px; height: 20px; flex: none; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .btn.danger { color: var(--crit); }
 .btn.block { width: 100%; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn.sm { min-height: 40px; padding: 8px 14px; font-size: 14px; }
-.btn.dscan { display: none; }
 
-@media (min-width: 768px) {
-  .dnav { display: flex; }
-  .btn.dscan { display: inline-flex; }
-  .tabs { display: none; }
-  main { padding-bottom: 40px; }
-}
-
+/* list rows */
 .list { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; border-top: 1px solid var(--line); background: none; width: 100%; text-align: left; min-height: 56px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; border-top: 1px solid var(--line); background: none; width: 100%; text-align: left; }
 .row:first-child { border-top: 0; }
 button.row:hover { background: var(--surface-2); }
 .row .main { flex: 1; min-width: 0; }
 .row .t { font-weight: 600; }
-.row .s { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.row .s { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .end { text-align: right; flex: none; }
 .chev { color: var(--muted); flex: none; }
 
-.t-ok { color: var(--ok); } .t-warn { color: var(--warn); } .t-crit { color: var(--crit); } .t-info { color: var(--info); }
-.tag { font-family: var(--f-mono); font-size: 12px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; display: inline-block; }
+.sev { width: 6px; align-self: stretch; border-radius: 3px; flex: none; }
+.sev.ok { background: var(--ok); } .sev.warn { background: var(--warn); } .sev.crit { background: var(--crit); } .sev.info { background: var(--info); }
 
-.life { height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; margin-top: 6px; }
-.life i { display: block; height: 100%; transition: width .2s; }
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; letter-spacing: .02em; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.crit { background: var(--crit-soft); color: var(--crit); }
+.pill.info { background: var(--info-soft); color: var(--info); }
+.pill.neutral { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+
+.tag { font-family: var(--f-mono); font-size: 12px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+
+.life { height: 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; margin-top: 6px; }
+.life i { display: block; height: 100%; }
 .life i.ok { background: var(--ok); } .life i.warn { background: var(--warn); } .life i.crit { background: var(--crit); }
 
+/* car position map */
 .corners { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .slot { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; text-align: left; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.slot:hover { background: var(--surface-2); }
 .slot .pos { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
 .slot .nm { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slot .mi { font-size: 12px; color: var(--muted); }
+.slot .mi { font-size: 13px; color: var(--muted); }
 .slot.empty { border-style: dashed; color: var(--muted); }
 .slot.wide { grid-column: 1 / -1; }
 
-.toolbar { display: flex; flex-direction: column; gap: 10px; }
-@media (min-width: 768px) { .toolbar { flex-direction: row; align-items: center; justify-content: space-between; } }
-.seg { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; flex: 1; max-width: 560px; }
-.seg button { border: 0; background: none; border-radius: 8px; padding: 8px 4px; font-weight: 600; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: none; border-radius: 7px; padding: 8px 4px; font-weight: 600; font-size: 14px; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
-.searchbox { position: relative; min-width: 220px; }
-.searchbox input { width: 100%; min-height: 44px; padding: 8px 12px 8px 34px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
-.searchbox svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
 
-.notice { background: var(--info-soft); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
-.notice.warn { background: var(--warn-soft); }
-.notice.crit { background: var(--crit-soft); color: var(--crit); font-weight: 600; }
+.qty { display: flex; align-items: center; gap: 8px; }
+.qty button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-size: 22px; font-weight: 700; display: grid; place-items: center; }
+.qty b { min-width: 2ch; text-align: center; font-family: var(--f-mono); font-size: 18px; }
 
-/* Bottom Sheet / Modal */
-.backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(10,14,18,.52); backdrop-filter: blur(2px); display: flex; align-items: flex-end; justify-content: center; }
-@media (min-width: 640px) { .backdrop { align-items: center; padding: 16px; } }
-.sheet { width: 100%; max-width: 512px; max-height: 92dvh; overflow: hidden; background: var(--bg); border: 1px solid var(--line); border-radius: 18px 18px 0 0; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.35); animation: up .18s cubic-bezier(0.16, 1, 0.3, 1); }
-@media (min-width: 640px) { .sheet { max-height: 86dvh; border-radius: 18px; } }
-@keyframes up { from { transform: translateY(24px); opacity: .7; } to { transform: none; opacity: 1; } }
-.sheet-head { padding: 8px 16px 12px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; }
-@media (min-width: 640px) { .sheet-head { padding: 20px 24px 14px; } }
+.notice { background: var(--info-soft); color: var(--fg); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+
+/* Sheet */
+.backdrop { position: fixed; inset: 0; z-index: 20; overscroll-behavior: contain; touch-action: none; background: rgba(10,14,18,.5); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { touch-action: pan-y; background: var(--bg); width: 100%; max-width: 460px; max-height: 92%; max-height: 92dvh; overflow-y: auto; border-radius: 18px 18px 0 0;
+  padding-block: 8px max(20px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 16px; animation: up .22s ease-out; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.sheet > * { flex-shrink: 0; }
+@keyframes up { from { transform: translateY(30px); opacity: .6; } to { transform: none; opacity: 1; } }
 .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); align-self: center; }
-@media (min-width: 640px) { .grab { display: none; } }
-.sheethead { display: flex; align-items: flex-start; gap: 12px; }
+.sheethead { display: flex; align-items: flex-start; gap: 10px; }
 .sheethead h2 { font-family: var(--f-display); font-weight: 700; font-size: 26px; line-height: 1.05; text-transform: uppercase; letter-spacing: .01em; flex: 1; }
-.x { border: 1px solid var(--line); background: var(--surface-2); width: 40px; height: 40px; border-radius: 50%; font-size: 20px; flex: none; display: grid; place-items: center; }
-.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px max(24px, env(safe-area-inset-bottom, 0px)); }
-@media (min-width: 640px) { .sheet-body { padding: 0 24px 24px; } }
-.sheet-body > * + * { margin-top: 16px; }
+.x { border: 0; background: var(--surface-2); width: 36px; height: 36px; border-radius: 50%; font-size: 20px; flex: none; }
 
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field label, .lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.field input, .field select, .field textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 46px; width: 100%; }
+.field label, .lbl { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.field input, .field select, .field textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-height: 48px; width: 100%; }
 .field textarea { min-height: 70px; resize: vertical; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 14px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 9px 14px; font-weight: 600; font-size: 15px; }
 .chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .choice button { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px; text-align: left; min-width: 0; }
 .choice button[aria-pressed="true"] { border: 2px solid var(--accent); padding: 11px; background: var(--accent-soft); }
-.choice .pos { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; }
-.choice .s { font-size: 12px; color: var(--muted); }
+.choice .pos { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.choice .s { font-size: 13px; color: var(--muted); }
 
-.qty { display: flex; align-items: center; gap: 10px; }
-.qty button { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-size: 20px; font-weight: 700; display: grid; place-items: center; }
-.qty b { min-width: 2ch; text-align: center; font-family: var(--f-mono); font-size: 20px; }
-
-.viewfinder { aspect-ratio: 4 / 3; width: 100%; border-radius: 14px; background: #0b0f12; position: relative; display: grid; place-items: center; color: #cfd6dc; overflow: hidden; }
-.viewfinder .frame { width: 56%; aspect-ratio: 1; position: relative; pointer-events: none; }
+.viewfinder { aspect-ratio: 4 / 3; max-width: 100%; border-radius: 14px; background: #0b0f12; position: relative; display: grid; place-items: center; color: #cfd6dc; overflow: hidden; }
+.viewfinder .frame { width: 56%; aspect-ratio: 1; position: relative; }
 .viewfinder .frame i { position: absolute; width: 28px; height: 28px; border: 4px solid #ff7a33; }
 .viewfinder .frame i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
 .viewfinder .frame i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
 .viewfinder .frame i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
 .viewfinder .frame i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
-.viewfinder .laser { position: absolute; left: 22%; right: 22%; height: 2px; background: #ff7a33; box-shadow: 0 0 10px #ff7a33; top: 50%; animation: sweep 2s ease-in-out infinite alternate; pointer-events: none; }
-@keyframes sweep { from { transform: translateY(-54px); } to { transform: translateY(54px); } }
-.viewfinder video, .viewfinder img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.viewfinder img { opacity: .5; }
-.viewfinder p { background: rgba(0,0,0,.65); border-radius: 8px; padding: 5px 10px; position: absolute; bottom: 10px; left: 12px; right: 12px; margin: 0; text-align: center; font-size: 12px; }
+.viewfinder .laser { position: absolute; left: 22%; right: 22%; height: 2px; background: #ff7a33; box-shadow: 0 0 10px #ff7a33; top: 50%; animation: sweep 2.2s ease-in-out infinite alternate; }
+@keyframes sweep { from { top: 22%; } to { top: 78%; } }
+.viewfinder video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.viewfinder p { background: rgba(0,0,0,.55); border-radius: 8px; padding: 4px 8px; position: absolute; bottom: 10px; left: 12px; right: 12px; margin: 0; text-align: center; font-size: 13px; }
+.viewfinder img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .5; }
 
 .detailgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .detailgrid div { background: var(--surface); padding: 10px 12px; min-width: 0; }
-.detailgrid span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
-.detailgrid b { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.detailgrid span { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+.detailgrid b { font-weight: 600; overflow-wrap: anywhere; }
 
-.label { display: flex; gap: 14px; align-items: center; background: #fff; color: #111; border: 1px dashed #9aa4ad; border-radius: 12px; padding: 12px; }
+.label { display: flex; gap: 14px; align-items: center; background: #fff; color: #111; border: 1px dashed #9aa4ad; border-radius: 10px; padding: 12px; }
 .label svg { width: 96px; height: 96px; flex: none; }
 .label .lt { font-family: var(--f-mono); font-weight: 700; font-size: 20px; }
 .label .ln { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; font-size: 16px; line-height: 1.1; }
-.label .ls { font-size: 12px; color: #555; margin-top: 2px; }
+.label .ls { font-size: 12px; color: #555; }
 
 .timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .timeline li { display: grid; grid-template-columns: 14px 1fr; gap: 10px; padding-bottom: 12px; position: relative; }
-.timeline li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-top: 6px; position: relative; z-index: 1; }
+.timeline li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-top: 6px; }
 .timeline li:not(:last-child)::after { content: ""; position: absolute; left: 4px; top: 18px; bottom: 0; width: 2px; background: var(--line); }
-.timeline .when { font-size: 12px; color: var(--muted); }
+.timeline .when { font-size: 13px; color: var(--muted); }
 
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 50; background: var(--fg); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; max-width: min(420px, calc(100% - 32px)); box-shadow: var(--shadow); display: flex; gap: 10px; align-items: center; }
-@media (min-width: 768px) { .toast { bottom: 28px; } }
-.toast svg { width: 18px; height: 18px; color: var(--ok); flex: none; }
-
-.sheetprev { background: #fff; border: 1px solid var(--line); border-radius: 6px; width: 100%; aspect-ratio: 210 / 297; position: relative; overflow: hidden; container-type: inline-size; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(100px + env(safe-area-inset-bottom, 0px)); z-index: 30; background: var(--fg); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-weight: 600; max-width: min(420px, calc(100% - 32px)); box-shadow: var(--shadow); display: flex; gap: 10px; align-items: center; }
+.toast svg { width: 20px; height: 20px; color: var(--ok); flex: none; }
+/* tag sheet */
+.sheetprev { background: #fff; border: 1px solid var(--line); border-radius: 4px; width: 100%; max-width: 100%; aspect-ratio: 210 / 297; position: relative; overflow: hidden; container-type: inline-size; box-shadow: var(--shadow); }
 .tlab { position: absolute; display: flex; align-items: center; overflow: hidden; color: #000; background: #fff; }
 .sheetprev .tlab { outline: 1px dashed #c4cad0; outline-offset: -1px; border-radius: 2px; }
 .tlab > span:first-child { flex: none; display: block; }
@@ -246,66 +223,42 @@ button.row:hover { background: var(--surface-2); }
 .tlab .n { font-family: var(--f-display); font-weight: 700; text-transform: uppercase; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .tlab .n.blank { border-bottom: 1px solid #888; }
 .tlab.skip { visibility: hidden; }
-.tagrows { max-height: 360px; overflow-y: auto; }
-.tagrows .row { padding: 8px 12px; min-height: 0; }
-.tagrows input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 8px 10px; min-height: 40px; font-size: 14px; }
+.tagrows .row { padding: 8px 12px; }
+.tagrows input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 10px; min-height: 44px; }
 .prefix { display: flex; align-items: stretch; }
 .prefix span { display: grid; place-items: center; padding: 0 10px; background: var(--surface-2); border: 1px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; font-family: var(--f-mono); font-weight: 700; color: var(--muted); }
 .prefix input { border-radius: 0 10px 10px 0 !important; }
-
 #printArea { display: none; }
 #printArea .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; break-after: page; page-break-after: always; }
 #printArea .page:last-child { break-after: auto; page-break-after: auto; }
 @media print {
   @page { size: A4; margin: 0; }
-  html, body { background: #fff !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+  :root { padding: 0 !important; }
+  html, body { background: #fff !important; height: auto; }
+  body::before { display: none; }
   .app, .backdrop, .toast { display: none !important; }
-  #printArea { display: block !important; }
+  #printArea { display: block; }
 }
+.foot { text-align: center; font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
+
 <div class="app">
   <header class="top">
-    <div class="wrap top-inner">
-      <button type="button" class="brand" data-act="tab:home">Rally<span>Track</span></button>
-      <nav class="dnav" aria-label="Primary">
-        <button type="button" data-tab="home">Home</button>
-        <button type="button" data-tab="car">Car</button>
-        <button type="button" data-tab="parts">Parts</button>
-        <button type="button" data-tab="safety">Safety</button>
-      </nav>
-      <div class="top-actions">
-        <button type="button" class="iconbtn" id="themeBtn" aria-label="Toggle theme"></button>
-        <button type="button" class="who" id="whoBtn" aria-label="Change your name"><span class="dot" id="whoDot">D</span><span id="whoName">Dave</span></button>
-        <button type="button" class="btn primary sm dscan" data-act="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Scan tag</button>
-      </div>
-    </div>
+    <div class="brand">Rally<span>Track</span></div>
+    <button class="who" id="whoBtn" aria-label="Change your name"><span class="dot" id="whoDot">D</span><span id="whoName">Dave</span></button>
   </header>
-
-  <main class="wrap" id="view" aria-live="polite"></main>
-
-  <nav class="tabs" aria-label="Mobile navigation">
-    <button type="button" class="tab" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Home</button>
-    <button type="button" class="tab" data-tab="car"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-4l2-5h14l2 5v4H3Z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg>Car</button>
-    <div class="scanwrap"><button type="button" class="scanbtn" id="scanBtn" aria-label="Scan a tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg></button>Scan</div>
-    <button type="button" class="tab" data-tab="parts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Parts</button>
-    <button type="button" class="tab" data-tab="safety"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>Safety</button>
+  <main id="view" aria-live="polite"></main>
+  <nav class="tabs" aria-label="Main">
+    <button class="tab" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>Home</button>
+    <button class="tab" data-tab="car"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-4l2-5h14l2 5v4H3Z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg>Car</button>
+    <div class="scanwrap"><button class="scanbtn" id="scanBtn" aria-label="Scan a tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg></button>Scan</div>
+    <button class="tab" data-tab="parts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Parts</button>
+    <button class="tab" data-tab="safety"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>Safety</button>
   </nav>
 </div>
-
-<div class="backdrop" id="backdrop" hidden>
-  <div class="sheet" id="sheet" role="dialog" aria-modal="true">
-    <div class="sheet-head">
-      <div class="grab"></div>
-      <div class="sheethead">
-        <div style="flex:1;min-width:0" id="sheetTitleWrap"></div>
-        <button type="button" class="x" data-close aria-label="Close">×</button>
-      </div>
-    </div>
-    <div class="sheet-body" id="sheetBody"></div>
-  </div>
-</div>
+<div class="backdrop" id="backdrop" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 <div id="printArea" aria-hidden="true"></div>
 <input type="file" id="restoreInput" accept=".json,application/json,text/plain" hidden>
@@ -318,31 +271,16 @@ button.row:hover { background: var(--surface-2); }
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const DAY = 86_400_000;
-const todayNoon = () => { const d = new Date(); d.setHours(12, 0, 0, 0); return d; };
-const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const addDays = n => {
-  const t = new Date(todayNoon().getTime() + n * DAY);
-  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-};
-const parseSafeDate = iso => {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) {
-    const [y, m, d] = iso.split("-").map(Number);
-    return new Date(y, m - 1, d, 12, 0, 0, 0);
-  }
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? todayNoon() : d;
-};
-const fmtDate = iso => parseSafeDate(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-const fmtShort = iso => parseSafeDate(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const daysTo = iso => {
-  const t = parseSafeDate(iso); t.setHours(12, 0, 0, 0);
-  return Math.round((t.getTime() - todayNoon().getTime()) / DAY);
-};
+const DAY = 864e5;
+const today = new Date(); today.setHours(12, 0, 0, 0);
+const addDays = n => new Date(today.getTime() + n * DAY).toISOString().slice(0, 10);
+const fmtDate = iso => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fmtShort = iso => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const daysTo = iso => Math.round((new Date(iso + "T12:00:00") - today) / DAY);
 const gbp = n => "£" + Number(n || 0).toLocaleString("en-GB");
 const nowIso = () => new Date().toISOString();
 
-/* ---------- domain constants ---------- */
+/* ---------- demo data ---------- */
 const POSITIONS = [
   { id: "engine", label: "Engine", type: "engine" },
   { id: "gearbox", label: "Gearbox", type: "gearbox" },
@@ -354,18 +292,12 @@ const POSITIONS = [
   { id: "dsL", label: "Driveshaft L", type: "driveshaft" },
   { id: "dsR", label: "Driveshaft R", type: "driveshaft" },
 ];
-const POS_MAP = new Map(POSITIONS.map(p => [p.id, p]));
 const TYPES = { engine: "Engine", gearbox: "Gearbox", diff: "Diff", damper: "Damper", driveshaft: "Driveshaft" };
-const posLabel = id => POS_MAP.get(id)?.label || "—";
-const LAYOUTS = {
-  l24: { label: "24 per A4 sheet · 63.5 × 33.9 mm", cols: 3, rows: 8, w: 63.5, h: 33.9, left: 7.2, top: 12.9, gx: 2.5, gy: 0, qr: 27, code: 5, name: 3.6, pad: 2.5 },
-  l65: { label: "65 per A4 sheet · 38.1 × 21.2 mm", cols: 5, rows: 13, w: 38.1, h: 21.2, left: 4.7, top: 10.7, gx: 2.5, gy: 0, qr: 17.5, code: 3.1, name: 2.3, pad: 1.4 },
-};
-const PART_NAMES = ["Engine", "Gearbox", "Spare gearbox", "Diff", "Front damper", "Rear damper", "FL damper", "FR damper", "RL damper", "RR damper", "Driveshaft LH", "Driveshaft RH", "Turbo", "Hub FL", "Hub FR", "Wheel"];
+const posLabel = id => POSITIONS.find(p => p.id === id)?.label || "—";
 
 function seed() {
   const h = (d, who, text) => ({ t: addDays(d) + "T10:00:00", who, text });
-  const P = (tag, name, type, o) => ({ tag, name, type, partNo: "", serial: "", supplier: "", cost: 0, lifeMiles: 0, usedMiles: 0, status: "stock", position: null, history: [], ...o });
+  const P = (tag, name, type, o) => Object.assign({ tag, name, type, partNo: "", serial: "", supplier: "", cost: 0, lifeMiles: 0, usedMiles: 0, status: "stock", position: null, history: [] }, o);
   return {
     mechanic: "Dave",
     car: { name: "Ford Fiesta R2", number: "47", cls: "National · Class 3" },
@@ -392,13 +324,13 @@ function seed() {
       { tag: "RT-C06", name: "Spark plugs (set)", qty: 2, min: 1 },
     ],
     safety: [
-      { id: "sf-1", name: "Driver harness", detail: "FIA 8853-2016 · label expiry", date: addDays(26) },
-      { id: "sf-2", name: "Driver competition licence", detail: "Motorsport UK · annual", date: addDays(26) },
-      { id: "sf-3", name: "Plumbed-in extinguisher", detail: "Service due", date: addDays(99) },
-      { id: "sf-4", name: "Hand-held extinguisher", detail: "Service due", date: addDays(240) },
-      { id: "sf-5", name: "Co-driver harness", detail: "FIA 8853-2016 · label expiry", date: addDays(391) },
-      { id: "sf-6", name: "Seats (x2)", detail: "FIA 8855-1999 · 5 years from manufacture", date: addDays(756) },
-      { id: "sf-7", name: "Driver helmet", detail: "FIA 8859-2015 · homologation", date: addDays(1120) },
+      { name: "Driver harness", detail: "FIA 8853-2016 · label expiry", date: addDays(26) },
+      { name: "Driver competition licence", detail: "Motorsport UK · annual", date: addDays(26) },
+      { name: "Plumbed-in extinguisher", detail: "Service due", date: addDays(99) },
+      { name: "Hand-held extinguisher", detail: "Service due", date: addDays(240) },
+      { name: "Co-driver harness", detail: "FIA 8853-2016 · label expiry", date: addDays(391) },
+      { name: "Seats (x2)", detail: "FIA 8855-1999 · 5 years from manufacture", date: addDays(756) },
+      { name: "Driver helmet", detail: "FIA 8859-2015 · homologation", date: addDays(1120) },
     ],
     events: [
       { name: "Cambrian Rally", date: addDays(-41), miles: 52 },
@@ -409,52 +341,21 @@ function seed() {
       h(-30, "Mark", "RT-0003 Gearbox back from rebuild · £1,450"),
       h(-41, "Dave", "Cambrian Rally logged · 52 stage miles"),
     ],
-    tagNames: {}, lastPrinted: 0, lastBackup: null,
   };
 }
 
-/* ---------- state & O(1) indexes ---------- */
+/* ---------- state (per-browser for the prototype) ---------- */
 const KEY = "rallytrack-proto-v1";
-const THEME_KEY = "rallytrack-theme";
-let S, storageError = null, T = null;
-const partsMap = new Map(), fittedMap = new Map(), consMap = new Map();
-
-function normalizeState(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  const d = raw.app === "rallytrack" && raw.data ? raw.data : raw;
-  if (!d || typeof d !== "object" || !d.car || typeof d.car !== "object" || !["parts", "consumables", "safety", "events"].every(k => Array.isArray(d[k]))) return null;
-  d.safety = d.safety.map((s, i) => ({ id: s.id || `sf-${i}-${Date.now()}`, name: String(s.name || ""), detail: String(s.detail || ""), date: String(s.date || todayIso()) }));
-  d.log = Array.isArray(d.log) ? d.log : [];
-  d.tagNames = d.tagNames && typeof d.tagNames === "object" ? d.tagNames : {};
-  d.lastPrinted = Number(d.lastPrinted) || 0;
-  d.lastBackup = typeof d.lastBackup === "string" ? d.lastBackup : null;
-  d.mechanic = typeof d.mechanic === "string" && d.mechanic.trim() ? d.mechanic : "Dave";
-  return d;
-}
-try { S = normalizeState(JSON.parse(localStorage.getItem(KEY) || "null")) || seed(); } catch { S = seed(); }
-
-function rebuildIndexes() {
-  partsMap.clear(); fittedMap.clear(); consMap.clear();
-  for (const p of S.parts) {
-    partsMap.set(p.tag, p);
-    if (p.status === "fitted" && p.position) fittedMap.set(p.position, p);
-  }
-  for (const c of S.consumables) consMap.set(c.tag, c);
-}
-rebuildIndexes();
-
-function save() {
-  rebuildIndexes();
-  try { localStorage.setItem(KEY, JSON.stringify(S)); storageError = null; }
-  catch { storageError = "Browser storage is full or restricted. Export a backup file to avoid losing changes."; }
-}
-function logAct(text) { S.log.unshift({ t: nowIso(), who: S.mechanic, text }); S.log = S.log.slice(0, 200); }
-const partBy = tag => partsMap.get(tag);
-const consBy = tag => consMap.get(tag);
-const fittedAt = pos => fittedMap.get(pos);
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { S = seed(); }
+S.tagNames = S.tagNames || {}; S.lastPrinted = S.lastPrinted || 0; S.lastBackup = S.lastBackup || null;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+function logAct(text) { S.log.unshift({ t: nowIso(), who: S.mechanic, text }); S.log = S.log.slice(0, 40); }
+const partBy = tag => S.parts.find(p => p.tag === tag);
+const fittedAt = pos => S.parts.find(p => p.status === "fitted" && p.position === pos);
 
 const tagNum = t => { const m = /^RT-(\d+)$/.exec(t || ""); return m ? +m[1] : 0; };
-const tagCode = n => "RT-" + String(Math.max(1, Math.floor(n))).padStart(4, "0");
+const tagCode = n => "RT-" + String(n).padStart(4, "0");
 const nextFree = () => Math.max(0, S.lastPrinted || 0, ...S.parts.map(p => tagNum(p.tag))) + 1;
 function guessType(name) {
   const n = (name || "").toLowerCase();
@@ -462,109 +363,61 @@ function guessType(name) {
   if (/diff|lsd/.test(n)) return "diff"; if (/drive ?shaft/.test(n)) return "driveshaft"; if (/engine/.test(n)) return "engine";
   return null;
 }
+const LAYOUTS = {
+  l24: { label: "24 per A4 sheet · 63.5 × 33.9 mm", cols: 3, rows: 8, w: 63.5, h: 33.9, left: 7.2, top: 12.9, gx: 2.5, gy: 0, qr: 27, code: 5, name: 3.6, pad: 2.5 },
+  l65: { label: "65 per A4 sheet · 38.1 × 21.2 mm", cols: 5, rows: 13, w: 38.1, h: 21.2, left: 4.7, top: 10.7, gx: 2.5, gy: 0, qr: 17.5, code: 3.1, name: 2.3, pad: 1.4 },
+};
+const PART_NAMES = ["Engine", "Gearbox", "Spare gearbox", "Diff", "Front damper", "Rear damper", "FL damper", "FR damper", "RL damper", "RR damper", "Driveshaft LH", "Driveshaft RH", "Turbo", "Hub FL", "Hub FR", "Wheel"];
+let T = null;
 
 function lifeState(p) {
-  if (!p.lifeMiles || p.lifeMiles <= 0) return { pct: 0, cls: "ok", left: null };
+  if (!p.lifeMiles) return { pct: 0, cls: "ok", left: null };
   const pct = p.usedMiles / p.lifeMiles;
   return { pct, cls: pct >= .9 ? "crit" : pct >= .75 ? "warn" : "ok", left: Math.max(0, p.lifeMiles - p.usedMiles) };
 }
-function safetyState(d) { const n = daysTo(d); return { n, cls: n <= 60 ? "crit" : n <= 120 ? "warn" : "ok" }; }
-function daysText(n) { if (n < 0) return `Expired ${-n} ${n === -1 ? "day" : "days"} ago`; if (n === 0) return "Expires today"; if (n === 1) return "1 day left"; if (n < 60) return `${n} days left`; const m = Math.round(n / 30.4); return m < 24 ? `${m} months left` : `${Math.round(n / 365)} years left`; }
-const statusText = p => ({ fitted: `On car · ${posLabel(p.position)}`, stock: "In stock", rebuild: "At rebuild", scrapped: "Scrapped" }[p.status]);
-const lifeBar = p => { if (!p.lifeMiles || p.lifeMiles <= 0) return ""; const l = lifeState(p); return `<div class="life" role="progressbar" aria-valuenow="${Math.min(100, Math.round(l.pct * 100))}" aria-valuemin="0" aria-valuemax="100"><i class="${l.cls}" style="width:${Math.min(100, l.pct * 100)}%"></i></div>`; };
+function safetyState(d) { const n = daysTo(d); return { n, cls: n < 0 ? "crit" : n <= 60 ? "crit" : n <= 120 ? "warn" : "ok" }; }
+function daysText(n) { if (n < 0) return `Expired ${-n} days ago`; if (n === 0) return "Expires today"; if (n < 60) return `${n} days left`; const m = Math.round(n / 30.4); return m < 24 ? `${m} months left` : `${Math.round(n / 365)} years left`; }
+const statusPill = p => ({ fitted: `<span class="pill ok">On car · ${esc(posLabel(p.position))}</span>`, stock: `<span class="pill info">In stock</span>`, rebuild: `<span class="pill warn">At rebuild</span>`, scrapped: `<span class="pill neutral">Scrapped</span>` }[p.status]);
+const lifeBar = p => { if (!p.lifeMiles) return ""; const l = lifeState(p); return `<div class="life" aria-label="${Math.round(l.pct * 100)}% of life used"><i class="${l.cls}" style="width:${Math.min(100, l.pct * 100)}%"></i></div>`; };
 
-/* ---------- memoized QR SVG cache ---------- */
-const qrCache = new Map();
-function qrSvg(text) {
-  const key = text || " ";
-  if (qrCache.has(key)) return qrCache.get(key);
-  if (!window.qrcode) return `<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="#eee"/></svg>`;
-  const q = qrcode(0, "M"); q.addData(key); q.make();
-  const n = q.getModuleCount(); const segs = [];
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) segs.push(`M${c + 2} ${r + 2}h1v1h-1z`);
-  const svg = `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="QR code for ${esc(key)}"><rect width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${segs.join("")}" fill="#000"/></svg>`;
-  if (qrCache.size >= 500) qrCache.delete(qrCache.keys().next().value);
-  qrCache.set(key, svg);
-  return svg;
-}
-
-/* ---------- theme ---------- */
-function applyTheme(dark) {
-  document.documentElement.classList.toggle("dark", dark);
-  $("#metaTheme")?.setAttribute("content", dark ? "#182027" : "#ffffff");
-  try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch {}
-  $("#themeBtn").innerHTML = dark
-    ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
-    : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
-}
-(() => {
-  let dark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  try { const saved = localStorage.getItem(THEME_KEY); if (saved === "dark") dark = true; if (saved === "light") dark = false; } catch {}
-  applyTheme(!!dark);
-})();
-$("#themeBtn").addEventListener("click", () => applyTheme(!document.documentElement.classList.contains("dark")));
-
-/* ---------- toast & sheet ---------- */
+/* ---------- toast ---------- */
 let toastT;
 function toast(msg) {
   const t = $("#toast");
   t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg><span>${esc(msg)}</span>`;
   t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200);
-  try { navigator.vibrate?.(40); } catch {}
+  try { navigator.vibrate && navigator.vibrate(40); } catch {}
 }
 
+/* ---------- sheet ---------- */
 function openSheet(title, body, sub = "") {
   stopCam();
-  $("#sheetTitleWrap").innerHTML = `${sub}<h2>${title}</h2>`;
-  $("#sheet").setAttribute("aria-label", title.replace(/<[^>]*>/g, ""));
-  $("#sheetBody").innerHTML = body;
-  $("#backdrop").hidden = false;
-  document.body.classList.add("locked");
-  $("#sheetBody").scrollTop = 0;
-  const f = $("#sheetBody [autofocus]"); if (f) f.focus();
+  $("#sheet").innerHTML = `<div class="grab"></div><div class="sheethead"><div style="flex:1;min-width:0">${sub}<h2>${title}</h2></div><button class="x" data-close aria-label="Close">×</button></div>${body}`;
+  $("#backdrop").hidden = false; document.body.classList.add("locked"); $("#sheet").scrollTop = 0;
+  const f = $("#sheet [autofocus]"); if (f) f.focus();
 }
-function closeSheet() {
-  stopCam();
-  $("#backdrop").hidden = true;
-  document.body.classList.remove("locked");
-  $("#sheetTitleWrap").innerHTML = "";
-  $("#sheetBody").innerHTML = "";
-}
+function closeSheet() { stopCam(); $("#backdrop").hidden = true; document.body.classList.remove("locked"); $("#sheet").innerHTML = ""; }
 $("#backdrop").addEventListener("click", e => { if (e.target.id === "backdrop" || e.target.closest("[data-close]")) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#backdrop").hidden) closeSheet(); });
 
 /* ---------- views ---------- */
-let tab = "home", partsFilter = "fitted", partsQuery = "";
+let tab = "home", partsFilter = "fitted";
 function setTab(t) { tab = t; render(); window.scrollTo(0, 0); }
-document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
 
 function render() {
-  document.querySelectorAll("[data-tab]").forEach(b => {
-    const active = b.dataset.tab === tab || (tab === "tags" && b.dataset.tab === "parts");
-    if (active) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
-  });
-  $("#whoName").textContent = S.mechanic;
-  $("#whoDot").textContent = (S.mechanic[0] || "?").toUpperCase();
-  $("#view").innerHTML = (storageError ? `<div class="notice warn">${esc(storageError)}</div>` : "") + ({ home: viewHome, car: viewCar, parts: viewParts, safety: viewSafety, tags: viewTags })[tab]();
+  document.querySelectorAll(".tab").forEach(b => b.dataset.tab === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  $("#whoName").textContent = S.mechanic; $("#whoDot").textContent = (S.mechanic[0] || "?").toUpperCase();
+  $("#view").innerHTML = ({ home: viewHome, car: viewCar, parts: viewParts, safety: viewSafety, tags: viewTags })[tab]();
   if (tab === "tags") bindTags();
-  if (tab === "parts") bindPartsSearch();
 }
 
 function alerts() {
   const a = [];
-  for (const p of S.parts) {
-    if (p.status !== "fitted") continue;
-    const l = lifeState(p);
-    if (l.cls !== "ok") a.push({ cls: l.cls, urg: 1 - l.pct, t: `${p.name} · ${posLabel(p.position)}`, s: `${l.left} stage miles left of ${p.lifeMiles}`, act: `part:${p.tag}` });
-  }
-  for (const x of S.safety) {
-    const st = safetyState(x.date);
-    if (st.cls !== "ok") a.push({ cls: st.cls, urg: st.n, t: x.name, s: `${daysText(st.n)} · ${fmtDate(x.date)}`, act: `safety:${x.id}` });
-  }
-  for (const c of S.consumables) {
-    if (c.qty < c.min) a.push({ cls: "warn", urg: 1000 + (c.qty - c.min), t: `Low stock: ${c.name}`, s: `${c.qty} left, keep at least ${c.min}`, act: `cons:${c.tag}` });
-  }
-  return a.sort((x, y) => (x.cls !== y.cls ? (x.cls === "crit" ? -1 : 1) : x.urg - y.urg));
+  S.parts.filter(p => p.status === "fitted").forEach(p => { const l = lifeState(p); if (l.cls !== "ok") a.push({ cls: l.cls, t: `${p.name} · ${posLabel(p.position)}`, s: `${l.left} stage miles left of ${p.lifeMiles}`, act: `part:${p.tag}` }); });
+  S.safety.forEach(x => { const st = safetyState(x.date); if (st.cls !== "ok") a.push({ cls: st.cls, t: x.name, s: `${daysText(st.n)} · ${fmtDate(x.date)}`, act: "tab:safety" }); });
+  S.consumables.filter(c => c.qty < c.min).forEach(c => a.push({ cls: "warn", t: `Low stock: ${c.name}`, s: `${c.qty} left, keep at least ${c.min}`, act: `cons:${c.tag}` }));
+  return a.sort((x, y) => (x.cls === "crit" ? 0 : 1) - (y.cls === "crit" ? 0 : 1));
 }
 
 function viewHome() {
@@ -572,103 +425,88 @@ function viewHome() {
   const last = S.events[0];
   const season = S.events.reduce((s, e) => s + e.miles, 0);
   const al = alerts();
-  return `<div class="home-grid">
-    <div class="stack">
-      <button type="button" class="carcard" data-act="carsetup" aria-label="Edit your car">
-        <div class="carhead">
-          <div class="carno">${esc(S.car.number) || "–"}</div>
-          <div style="min-width:0">
-            <div class="carname">${esc(S.car.name) || "Add your car"}</div>
-            <div class="carmeta">${esc(S.car.cls) || "Tap to edit car details"}</div>
-          </div>
-        </div>
-        <div class="carstats">
-          <div><b>${fitted.length}</b><span>Tracked parts</span></div>
-          <div><b>${season}</b><span>Stage miles</span></div>
-          <div><b>${al.filter(x => x.cls === "crit").length}</b><span>Urgent</span></div>
-        </div>
-      </button>
-      <div class="bigbtns">
-        <button type="button" class="btn primary" data-act="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Scan a part</button>
-        <button type="button" class="btn" data-act="event"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Log an event</button>
-      </div>
-      ${!S.parts.length && !S.safety.length ? `<div class="notice"><b>Getting started</b><br>${S.car.name ? "" : "Tap the car card above to add its name.<br>"}1. In <b>Parts</b>, print a sheet of tags or register your first part.<br>2. In <b>Safety</b>, add your harness, extinguisher and licence dates.</div>` : ""}
-      ${last ? `<p class="small muted" style="margin:0">Last event: <b style="color:var(--fg)">${esc(last.name)}</b>, ${fmtDate(last.date)} · <span class="mono">${last.miles}</span> stage miles</p>` : ""}
-      <p class="small muted" style="margin:0"><button type="button" class="linkbtn" data-act="backup">Back up or restore</button> · ${S.lastBackup ? "Last backup " + fmtDate(S.lastBackup) : "Not backed up yet"}</p>
-      <p class="small muted" style="margin:0"><button type="button" class="linkbtn" data-act="reset">Start fresh</button> to clear the sample car and enter your own.</p>
+  return `
+  <button class="carcard" data-act="carsetup" aria-label="Edit your car">
+    <div class="carno">${esc(S.car.number) || "–"}</div>
+    <div class="carname">${esc(S.car.name) || "Add your car"}</div>
+    <div class="carmeta">${esc(S.car.cls) || "Tap to edit"}</div>
+    <div class="carstats">
+      <div><b>${fitted.length}</b><span>Tracked parts</span></div>
+      <div><b>${season}</b><span>Stage miles</span></div>
+      <div><b>${al.filter(x => x.cls === "crit").length}</b><span>Urgent</span></div>
     </div>
-    <div class="stack" style="gap:18px">
-      <section class="stack">
-        <h2 class="h-sec">Needs attention <span class="muted small mono" style="letter-spacing:0;text-transform:none">${al.length} items</span></h2>
-        <div class="list">${al.length ? al.map(x => `<button type="button" class="row" data-act="${x.act}"><span class="main"><span class="t">${esc(x.t)} <span class="small ${x.cls === "crit" ? "t-crit" : "t-warn"}">${x.cls === "crit" ? "Urgent" : "Due soon"}</span></span><span class="s" style="display:block">${esc(x.s)}</span></span><span class="chev">›</span></button>`).join("") : `<div class="row"><span class="main muted">${S.parts.length || S.safety.length ? "All clear. Nothing due." : "Nothing due yet."}</span></div>`}</div>
-      </section>
-      <section class="stack">
-        <h2 class="h-sec">Recent activity</h2>
-        <div class="list">${S.log.length ? S.log.slice(0, 8).map(l => `<div class="row"><span class="main"><span class="t" style="font-weight:500">${esc(l.text)}</span><span class="s" style="display:block">${esc(l.who)} · ${fmtShort(l.t)}</span></span></div>`).join("") : `<div class="row"><span class="main muted">Your scans and changes will appear here.</span></div>`}</div>
-      </section>
-    </div>
-  </div>`;
+  </button>
+  <div class="bigbtns">
+    <button class="btn primary" data-act="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Scan a part</button>
+    <button class="btn" data-act="event"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Log an event</button>
+  </div>
+  ${!S.parts.length && !S.safety.length ? `<div class="notice"><b>Getting started</b><br>${S.car.name ? "" : "Tap the car above to add its name.<br>"}1. In <b>Parts</b>, print a sheet of tags or register your first part.<br>2. In <b>Safety</b>, add your harness, extinguisher and licence dates.</div>` : ""}
+  <section class="stack">
+    <h3 class="h-sec">Needs attention <span class="muted small" style="letter-spacing:0;text-transform:none">${al.length} items</span></h3>
+    <div class="list">${al.length ? al.map(x => `<button class="row" data-act="${x.act}"><span class="sev ${x.cls}"></span><span class="main"><span class="t">${esc(x.t)}</span><span class="s" style="display:block">${esc(x.s)}</span></span><span class="chev">›</span></button>`).join("") : `<div class="row"><span class="main muted">${S.parts.length || S.safety.length ? "All clear. Nothing due." : "Nothing yet."}</span></div>`}</div>
+  </section>
+  <section class="stack">
+    <h3 class="h-sec">Recent activity</h3>
+    <div class="list">${S.log.length ? "" : `<div class="row"><span class="main muted">Your scans and changes will appear here.</span></div>`}${S.log.slice(0, 6).map(l => `<div class="row"><span class="main"><span class="t" style="font-weight:500">${esc(l.text)}</span><span class="s" style="display:block">${esc(l.who)} · ${fmtShort(l.t)}</span></span></div>`).join("")}</div>
+  </section>
+  ${last ? `<p class="foot">Last event: ${esc(last.name)}, ${fmtDate(last.date)} · ${last.miles} stage miles</p>` : ""}
+  <p class="foot"><button class="linkbtn" data-act="backup">Back up or restore</button> · ${S.lastBackup ? "Last backup " + fmtDate(S.lastBackup) : "Not backed up yet"}</p>
+  <p class="foot"><button class="linkbtn" data-act="reset">Start fresh</button> to clear the sample car and enter your own.</p>`;
 }
 
-function slot(posId, wide) {
-  const pos = POS_MAP.get(posId);
-  const p = fittedAt(posId);
-  if (!p) return `<button type="button" class="slot empty${wide ? " wide" : ""}" data-act="emptyslot:${posId}"><span class="pos">${esc(pos.label)}</span><span class="nm">Nothing fitted</span><span class="mi">Tap to fit or scan a part</span></button>`;
+function slot(pos, wide) {
+  const p = fittedAt(pos.id);
+  if (!p) return `<button class="slot empty${wide ? " wide" : ""}" data-act="emptyslot:${pos.id}"><span class="pos">${esc(pos.label)}</span><span class="nm">Nothing fitted</span><span class="mi">Scan a part to fit it here</span></button>`;
   const l = lifeState(p);
-  const lbl = l.cls === "crit" ? "Urgent" : l.cls === "warn" ? "Due soon" : "OK";
-  return `<button type="button" class="slot${wide ? " wide" : ""}" data-act="part:${esc(p.tag)}"><span class="pos">${esc(pos.label)} ${p.lifeMiles ? `<span class="t-${l.cls}" style="font-family:var(--f-body);text-transform:none;letter-spacing:0;font-size:12px">${lbl}</span>` : ""}</span><span class="nm">${esc(p.supplier)} ${esc(p.name)}</span><span class="mi mono">${p.usedMiles} / ${p.lifeMiles} mi</span>${lifeBar(p)}</button>`;
+  return `<button class="slot${wide ? " wide" : ""}" data-act="part:${p.tag}"><span class="pos">${esc(pos.label)}</span><span class="nm">${esc(p.supplier)} ${esc(p.name)}</span><span class="mi mono">${p.usedMiles} / ${p.lifeMiles} mi</span>${lifeBar(p)}</button>`;
 }
 function viewCar() {
-  return `<div class="car-grid">
-    <section class="stack"><h2 class="h-sec">Drivetrain</h2><div class="corners">${slot("engine", true)}${slot("gearbox")}${slot("diff")}</div></section>
-    <section class="stack"><h2 class="h-sec">Dampers <span class="muted small" style="letter-spacing:0;text-transform:none">Front ↑</span></h2><div class="corners">${slot("dFL")}${slot("dFR")}${slot("dRL")}${slot("dRR")}</div></section>
-    <section class="stack"><h2 class="h-sec">Driveshafts</h2><div class="corners">${slot("dsL")}${slot("dsR")}</div></section>
-  </div>
-  <div class="notice">Life bars turn amber at 75% and red at 90% of the stage-mile limit. Log each event's stage miles and every fitted part updates automatically.</div>`;
+  const P = id => POSITIONS.find(p => p.id === id);
+  return `
+  <section class="stack">
+    <h3 class="h-sec">Drivetrain</h3>
+    <div class="corners">${slot(P("engine"), true)}${slot(P("gearbox"))}${slot(P("diff"))}</div>
+  </section>
+  <section class="stack">
+    <h3 class="h-sec">Dampers <span class="muted small" style="letter-spacing:0;text-transform:none">front ↑</span></h3>
+    <div class="corners">${slot(P("dFL"))}${slot(P("dFR"))}${slot(P("dRL"))}${slot(P("dRR"))}</div>
+  </section>
+  <section class="stack">
+    <h3 class="h-sec">Driveshafts</h3>
+    <div class="corners">${slot(P("dsL"))}${slot(P("dsR"))}</div>
+  </section>
+  <div class="notice">Life bars turn amber at 75% and red at 90% of the stage-mile limit. Log each event's stage miles and every fitted part updates.</div>`;
 }
 
-function renderPartsList() {
-  const f = partsFilter, q = partsQuery.trim().toLowerCase();
-  if (f === "cons") {
-    const list = q ? S.consumables.filter(c => c.name.toLowerCase().includes(q) || c.tag.toLowerCase().includes(q)) : S.consumables;
-    return list.length ? list.map(c => `<button type="button" class="row" data-act="cons:${esc(c.tag)}"><span class="main"><span class="t">${esc(c.name)} ${c.qty < c.min ? `<span class="small t-warn">Low stock</span>` : ""}</span><span class="s" style="display:block"><span class="tag">${esc(c.tag)}</span> · Keep ${c.min}+</span></span><span class="end mono" style="font-size:20px;font-weight:700">${c.qty}</span></button>`).join("") : `<div class="row muted">${q ? "No matching consumables." : "None added yet."}</div>`;
-  }
-  const list = S.parts.filter(p => p.status === f && (!q || p.tag.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.supplier.toLowerCase().includes(q) || p.serial.toLowerCase().includes(q)));
-  return list.length ? list.map(p => {
-    const l = lifeState(p);
-    return `<button type="button" class="row" data-act="part:${esc(p.tag)}"><span class="main"><span class="t">${esc(p.name)} ${f === "fitted" && l.cls !== "ok" ? `<span class="small ${l.cls === "crit" ? "t-crit" : "t-warn"}">${l.cls === "crit" ? "Urgent" : "Due soon"}</span>` : ""}</span><span class="s" style="display:block"><span class="tag">${esc(p.tag)}</span>${p.supplier ? " · " + esc(p.supplier) : ""} · ${f === "fitted" ? esc(posLabel(p.position)) : p.lifeMiles ? p.usedMiles + "/" + p.lifeMiles + " mi" : "Untracked life"}</span>${f === "fitted" ? lifeBar(p) : ""}</span><span class="chev">›</span></button>`;
-  }).join("") : `<div class="row muted">${q ? "No matching parts found." : "Nothing here."}</div>`;
-}
 function viewParts() {
   const f = partsFilter;
-  const counts = { fitted: 0, stock: 0, rebuild: 0, scrapped: 0 };
-  for (const p of S.parts) counts[p.status] = (counts[p.status] || 0) + 1;
-  const btn = (k, l, n) => `<button type="button" data-filter="${k}" aria-pressed="${f === k}">${l} <span class="muted mono">${n}</span></button>`;
+  const btn = (k, l, n) => `<button data-filter="${k}" aria-pressed="${f === k}">${l} <span class="muted">${n}</span></button>`;
+  const count = s => S.parts.filter(p => p.status === s).length;
+  let body;
+  if (f === "cons") {
+    body = `<div class="list">${S.consumables.length ? "" : `<div class="row"><span class="main muted">None added yet.</span></div>`}${S.consumables.map(c => `<button class="row" data-act="cons:${c.tag}"><span class="sev ${c.qty < c.min ? "warn" : "ok"}"></span><span class="main"><span class="t">${esc(c.name)}</span><span class="s" style="display:block"><span class="tag">${esc(c.tag)}</span> keep ${c.min}+</span></span><span class="end mono" style="font-size:20px;font-weight:700">${c.qty}</span></button>`).join("")}</div>`;
+  } else {
+    const list = S.parts.filter(p => p.status === f);
+    body = list.length ? `<div class="list">${list.map(p => `<button class="row" data-act="part:${p.tag}"><span class="main"><span class="t">${esc(p.name)}</span><span class="s" style="display:block"><span class="tag">${esc(p.tag)}</span> ${esc(p.supplier)} · ${f === "fitted" ? esc(posLabel(p.position)) : p.lifeMiles ? p.usedMiles + "/" + p.lifeMiles + " mi" : ""}</span>${f === "fitted" ? lifeBar(p) : ""}</span><span class="chev">›</span></button>`).join("")}</div>` : `<div class="list"><div class="row muted">Nothing here.</div></div>`;
+  }
   return `
-  <div class="toolbar">
-    <div class="seg" role="group" aria-label="Filter parts">${btn("fitted", "On car", counts.fitted)}${btn("stock", "Stock", counts.stock)}${btn("rebuild", "Rebuild", counts.rebuild)}${btn("scrapped", "Scrap", counts.scrapped)}${btn("cons", "Consum.", S.consumables.length)}</div>
-    <div class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="search" id="partSearch" placeholder="Search tag, part, serial…" value="${esc(partsQuery)}" aria-label="Search parts"></div>
-  </div>
-  <div class="list" id="partsList">${renderPartsList()}</div>
-  ${f === "cons" ? `<button type="button" class="btn block" data-act="addcons">Add a consumable</button>` : ""}
-  <div class="bigbtns">
-    <button type="button" class="btn" data-act="tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3M21 14v7h-7"/></svg>Tag sheet</button>
-    <button type="button" class="btn" data-act="register:"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Register part</button>
-  </div>`;
-}
-function bindPartsSearch() {
-  $("#partSearch")?.addEventListener("input", e => { partsQuery = e.target.value; $("#partsList").innerHTML = renderPartsList(); });
+  <div class="seg" role="group" aria-label="Filter parts">${btn("fitted", "On car", count("fitted"))}${btn("stock", "Stock", count("stock"))}${btn("rebuild", "Rebuild", count("rebuild"))}${btn("cons", "Consum.", S.consumables.length)}</div>
+  ${body}
+  ${f === "cons" ? `<button class="btn block" data-act="addcons">Add a consumable</button>` : ""}
+  <div class="bigbtns"><button class="btn" data-act="tags"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3M21 14v7h-7"/></svg>Tag sheet</button>
+  <button class="btn" data-act="register:"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Register part</button></div>`;
 }
 
 function viewSafety() {
   const items = [...S.safety].sort((a, b) => a.date.localeCompare(b.date));
   return `
   <div class="notice">Dates scrutineers check. Red means it runs out within 60 days, amber within 120.</div>
-  <div class="list">${items.length ? items.map(x => { const st = safetyState(x.date); return `<button type="button" class="row" data-act="safety:${esc(x.id)}"><span class="main"><span class="t">${esc(x.name)}</span><span class="s" style="display:block">${esc(x.detail)}</span></span><span class="end"><span class="small t-${st.cls}" style="font-weight:700">${daysText(st.n)}</span><span class="s mono" style="display:block;font-size:12px">${fmtDate(x.date)}</span></span></button>`; }).join("") : `<div class="row"><span class="main muted">No dates yet. Add your harness, extinguisher, seat and licence dates.</span></div>`}</div>
-  <button type="button" class="btn block" data-act="safety:new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a date</button>`;
+  <div class="list">${items.length ? "" : `<div class="row"><span class="main muted">No dates yet. Add your harness, extinguisher, seat and licence dates.</span></div>`}${items.map((x, i) => { const st = safetyState(x.date); return `<button class="row" data-act="safety:${S.safety.indexOf(x)}"><span class="sev ${st.cls}"></span><span class="main"><span class="t">${esc(x.name)}</span><span class="s" style="display:block">${esc(x.detail)}</span></span><span class="end"><span class="pill ${st.cls}">${daysText(st.n)}</span><span class="s" style="display:block;margin-top:4px;font-size:12px;color:var(--muted)">${fmtDate(x.date)}</span></span></button>`; }).join("")}</div>
+  <button class="btn block" data-act="safety:new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a date</button>`;
 }
 
 /* ---------- tag sheet ---------- */
+let framed = false; try { framed = window.self !== window.top; } catch { framed = true; }
 function sheetPages(L, start, count, skip, unit) {
   const per = L.cols * L.rows, X = v => unit === "mm" ? v + "mm" : (v / 210 * 100) + "%", Y = v => unit === "mm" ? v + "mm" : (v / 297 * 100) + "%", F = v => unit === "mm" ? v + "mm" : (v / 210 * 100) + "cqw";
   const slots = [...Array(skip).fill(null), ...Array.from({ length: count }, (_, i) => tagCode(start + i))];
@@ -688,36 +526,26 @@ function viewTags() {
   const codes = Array.from({ length: T.count }, (_, i) => tagCode(T.start + i));
   const used = codes.filter(c => partBy(c));
   return `
-  <div>
-    <button type="button" class="linkbtn" data-act="tab:parts">‹ Parts</button>
-    <h2 style="font-family:var(--f-display);font-size:24px;text-transform:uppercase;margin-top:4px">Tag sheet</h2>
-    <p class="small muted" style="margin:4px 0 0">Print a sheet of QR tags. Name them now or leave blank to write on by hand.</p>
+  <button class="linkbtn" data-act="tab:parts" style="align-self:flex-start">‹ Parts</button>
+  <div class="stack" style="gap:4px"><h2 class="h-sec" style="font-size:22px;color:var(--fg)">Tag sheet</h2><p class="small muted" style="margin:0">Print a sheet of QR tags. Name them now or leave the name blank to write on by hand. When a tag is scanned for the first time, its name is filled in for you.</p></div>
+  <div class="grid2">
+    <div class="field"><label for="tStart">First tag</label><div class="prefix"><span>RT-</span><input id="tStart" class="mono" type="number" inputmode="numeric" min="1" value="${T.start}"></div></div>
+    <div class="field"><label for="tCount">How many</label><input id="tCount" type="number" inputmode="numeric" min="1" max="130" value="${T.count}"></div>
   </div>
-  <div class="tags-grid">
-    <div class="stack">
-      <div class="grid2">
-        <div class="field"><label for="tStart">First tag</label><div class="prefix"><span>RT-</span><input id="tStart" class="mono" type="number" inputmode="numeric" min="1" max="9999" value="${T.start}"></div></div>
-        <div class="field"><label for="tCount">How many</label><input id="tCount" class="mono" type="number" inputmode="numeric" min="1" max="130" value="${T.count}"></div>
-      </div>
-      <div class="grid2">
-        <div class="field"><label for="tLayout">Label sheet</label><select id="tLayout">${Object.entries(LAYOUTS).map(([k, v]) => `<option value="${k}"${k === T.layout ? " selected" : ""}>${v.label}</option>`).join("")}</select></div>
-        <div class="field"><label for="tSkip">Labels already used</label><input id="tSkip" class="mono" type="number" inputmode="numeric" min="0" max="${per - 1}" value="${T.skip}"></div>
-      </div>
-      ${used.length ? `<div class="notice warn">${used.map(esc).join(", ")} ${used.length === 1 ? "is" : "are"} already on a part. Start from ${tagCode(nextFree())} for fresh tags.</div>` : ""}
-      <div class="stack"><span class="lbl">Names (optional)</span>
-        <div class="list tagrows">${codes.map(c => `<div class="row"><span class="tag">${c}</span><input data-tn="${c}" list="partNames" placeholder="Blank to write on" value="${esc(S.tagNames[c] || "")}" maxlength="24" aria-label="Name for ${c}"></div>`).join("")}</div>
-        <datalist id="partNames">${PART_NAMES.map(n => `<option value="${n}">`).join("")}</datalist>
-      </div>
-    </div>
-    <div class="stack">
-      <span class="lbl">Preview${sheets > 1 ? ` · sheet 1 of ${sheets}` : ""}</span>
-      <div class="sheetprev" id="prev"></div>
-      <button type="button" class="btn primary block" data-act="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>Print ${T.count} tags</button>
-      <p class="small muted" style="margin:0">Print at 100% scale ("Actual size"), not "Fit to page". Use oil- and heat-resistant polyester labels on the car.</p>
-    </div>
-  </div>`;
+  <div class="stack">
+    <div class="field"><label for="tLayout">Label sheet</label><select id="tLayout">${Object.entries(LAYOUTS).map(([k, v]) => `<option value="${k}"${k === T.layout ? " selected" : ""}>${v.label}</option>`).join("")}</select></div>
+    <div class="field"><label for="tSkip">Labels already used on this sheet</label><input id="tSkip" type="number" inputmode="numeric" min="0" max="${per - 1}" value="${T.skip}"></div>
+  </div>
+  ${used.length ? `<div class="notice" style="background:var(--warn-soft)">${used.map(esc).join(", ")} ${used.length === 1 ? "is" : "are"} already on a part. Start from RT-${String(nextFree()).padStart(4, "0")} for fresh tags.</div>` : ""}
+  <section class="stack"><span class="lbl">Names (optional)</span>
+    <div class="list tagrows">${codes.map(c => `<div class="row"><span class="tag">${c}</span><input data-tn="${c}" id="tn-${c}" list="partNames" placeholder="Blank to write on" value="${esc(S.tagNames[c] || "")}" maxlength="24" aria-label="Name for ${c}"></div>`).join("")}</div>
+    <datalist id="partNames">${PART_NAMES.map(n => `<option value="${n}">`).join("")}</datalist>
+  </section>
+  <section class="stack"><span class="lbl">Preview${sheets > 1 ? ` · sheet 1 of ${sheets}` : ""}</span><div class="sheetprev" id="prev"></div></section>
+  <button class="btn primary block" data-act="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>Print ${T.count} tags</button>
+  <p class="small muted" style="margin:0">Print at 100% scale ("Actual size"), not "Fit to page". Plain paper labels are fine for trying it out. On the car, use oil- and heat-resistant polyester labels.</p>`;
 }
-function drawPreview() { const el = $("#prev"); if (el) el.innerHTML = sheetPages(LAYOUTS[T.layout], T.start, T.count, T.skip, "%")[0] || ""; }
+function drawPreview() { const L = LAYOUTS[T.layout]; $("#prev").innerHTML = sheetPages(L, T.start, T.count, T.skip, "%")[0] || ""; }
 function bindTags() {
   drawPreview();
   const num = (id, min, max) => { const v = Math.round(Number($(id).value)); return isNaN(v) ? min : Math.min(max, Math.max(min, v)); };
@@ -729,222 +557,225 @@ function bindTags() {
   let pt;
   document.querySelectorAll("[data-tn]").forEach(inp => inp.addEventListener("input", () => {
     const v = inp.value.trim(); if (v) S.tagNames[inp.dataset.tn] = v; else delete S.tagNames[inp.dataset.tn];
-    save(); clearTimeout(pt); pt = setTimeout(drawPreview, 120);
+    save(); clearTimeout(pt); pt = setTimeout(drawPreview, 150);
   }));
 }
 function printTags() {
+  if (framed) { toast("Printing works from your GitHub copy of the app"); return; }
   const L = LAYOUTS[T.layout];
   $("#printArea").innerHTML = sheetPages(L, T.start, T.count, T.skip, "mm").map(pg => `<div class="page">${pg}</div>`).join("");
   S.lastPrinted = Math.max(S.lastPrinted || 0, T.start + T.count - 1);
   logAct(`Printed tags ${tagCode(T.start)} to ${tagCode(T.start + T.count - 1)}`); save();
-  setTimeout(() => { try { window.print(); } catch { toast("Printing is blocked in this browser view"); } }, 60);
+  setTimeout(() => window.print(), 50);
 }
 
-/* ---------- scanner ---------- */
-let camStream = null, camRAF = 0, camToken = 0;
-function stopCam() {
-  camToken++;
-  cancelAnimationFrame(camRAF);
-  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
-  const v = $("#vid"); if (v) v.srcObject = null;
-}
+/* ---------- scan ---------- */
 function openScan() {
   openSheet("Scan a tag", `
     <div class="viewfinder" id="vf"><video id="vid" playsinline muted hidden></video><div class="frame"><i></i><i></i><i></i><i></i></div><div class="laser"></div><p id="vfMsg">Starting camera…</p></div>
-    <button type="button" class="btn block" data-act="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Or take a photo of the tag</button>
+    <button class="btn block" data-act="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Or take a photo of the tag</button>
     <form class="field" id="codeForm"><label for="codeIn">Or type the tag code</label><div style="display:flex;gap:8px"><input id="codeIn" class="mono" placeholder="RT-0003" autocapitalize="characters" autocomplete="off" style="flex:1;min-width:0"><button class="btn" type="submit" style="flex:none">Go</button></div></form>
     <div class="stack"><span class="lbl">Try a demo tag</span><div class="chips">
-      <button type="button" class="chip" data-act="tag:RT-0003">Spare gearbox</button>
-      <button type="button" class="chip" data-act="tag:RT-0002">Fitted gearbox</button>
-      <button type="button" class="chip" data-act="tag:RT-0015">Damper at rebuild</button>
-      <button type="button" class="chip" data-act="tag:RT-C02">Rear pads</button>
-      <button type="button" class="chip" data-act="tag:RT-0099">New tag</button>
-    </div></div>`);
+      <button class="chip" data-act="tag:RT-0003">Spare gearbox</button>
+      <button class="chip" data-act="tag:RT-0002">Fitted gearbox</button>
+      <button class="chip" data-act="tag:RT-0015">Damper at rebuild</button>
+      <button class="chip" data-act="tag:RT-C02">Rear pads</button>
+      <button class="chip" data-act="tag:RT-0099">New tag</button>
+    </div></div>
+    <p class="small muted" style="margin:0">The camera reads a tag as soon as it sees it. If your phone asks, allow camera access. Each part's detail page shows its QR label, so you can scan one from another screen to try it.</p>`);
   $("#codeForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#codeIn").value.trim().toUpperCase(); if (v) handleTag(v); });
   startCam();
 }
+
+/* live camera scanning */
+let camStream = null, camRAF = 0, camOn = false;
+function stopCam() { camOn = false; cancelAnimationFrame(camRAF); if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
 async function startCam() {
-  const myToken = camToken, msg = $("#vfMsg"), vid = $("#vid");
+  const msg = $("#vfMsg"), vid = $("#vid");
   if (!msg || !vid) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = "Live camera isn't available here. Use the photo button below."; return; }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-    if (myToken !== camToken || !$("#vid")) { stream.getTracks().forEach(t => t.stop()); return; }
-    camStream = stream; vid.srcObject = stream; await vid.play();
-    if (myToken !== camToken) { stopCam(); return; }
-    vid.hidden = false; msg.textContent = "Point at the QR tag on the part";
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    if (!$("#vid")) { stopCam(); return; }
+    vid.srcObject = camStream; await vid.play(); vid.hidden = false; camOn = true;
+    msg.textContent = "Point at the QR tag on the part";
     const det = "BarcodeDetector" in window ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
     const c = document.createElement("canvas"), ctx = c.getContext("2d", { willReadFrequently: true });
     let last = 0;
     const tick = async t => {
-      if (myToken !== camToken) return;
-      if (t - last > 150 && vid.videoWidth && vid.videoHeight) {
+      if (!camOn) return;
+      if (t - last > 150 && vid.videoWidth) {
         last = t; let code = null;
         try {
-          if (det) { const r = await det.detect(vid); if (r[0]?.rawValue) code = r[0].rawValue; }
+          if (det) { const r = await det.detect(vid); if (r[0]) code = r[0].rawValue; }
           if (!code && window.jsQR) {
             const sc = Math.min(1, 640 / vid.videoWidth); c.width = Math.round(vid.videoWidth * sc); c.height = Math.round(vid.videoHeight * sc);
             ctx.drawImage(vid, 0, 0, c.width, c.height); const d = ctx.getImageData(0, 0, c.width, c.height);
-            const r = jsQR(d.data, c.width, c.height); if (r?.data) code = r.data;
+            const r = jsQR(d.data, c.width, c.height); if (r) code = r.data;
           }
         } catch {}
-        if (code && myToken === camToken) { stopCam(); handleTag(code.trim().toUpperCase()); return; }
+        if (code && camOn) { stopCam(); handleTag(code.trim().toUpperCase()); return; }
       }
       camRAF = requestAnimationFrame(tick);
     };
     camRAF = requestAnimationFrame(tick);
   } catch (e) {
-    if (myToken !== camToken) return;
     stopCam();
-    const m = $("#vfMsg"); if (m) m.textContent = e?.name === "NotAllowedError" ? "Camera is blocked. Allow Camera in browser permissions, or use the photo button below." : "Couldn't start the camera. Use the photo button below.";
+    const m = $("#vfMsg"); if (m) m.textContent = e && e.name === "NotAllowedError" ? "Camera is blocked. Tap the padlock next to the web address, allow Camera, then open Scan again. Or use the photo button." : "Couldn't start the camera. Use the photo button below.";
   }
 }
+
 $("#photoInput").addEventListener("change", async e => {
   const file = e.target.files[0]; e.target.value = ""; if (!file) return;
   const msg = $("#vfMsg"); if (msg) msg.textContent = "Reading tag…";
-  const url = URL.createObjectURL(file);
   try {
+    const url = URL.createObjectURL(file);
     const img = new Image(); img.src = url; await img.decode();
     const vf = $("#vf"); if (vf) { const shown = img.cloneNode(); vf.prepend(shown); }
     let code = null;
-    if ("BarcodeDetector" in window) { try { const r = await new BarcodeDetector({ formats: ["qr_code"] }).detect(img); if (r[0]?.rawValue) code = r[0].rawValue; } catch {} }
+    if ("BarcodeDetector" in window) { try { const r = await new BarcodeDetector({ formats: ["qr_code"] }).detect(img); if (r[0]) code = r[0].rawValue; } catch {} }
     if (!code && window.jsQR) {
       const sc = Math.min(1, 1100 / Math.max(img.width, img.height));
       const c = document.createElement("canvas"); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
       const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, c.width, c.height);
-      const d = ctx.getImageData(0, 0, c.width, c.height); const r = jsQR(d.data, c.width, c.height, { inversionAttempts: "attemptBoth" }); if (r?.data) code = r.data;
+      const d = ctx.getImageData(0, 0, c.width, c.height); const r = jsQR(d.data, c.width, c.height, { inversionAttempts: "attemptBoth" }); if (r) code = r.data;
     }
+    URL.revokeObjectURL(url);
     if (code) handleTag(code.trim().toUpperCase());
     else if (msg) msg.textContent = "Couldn't find a QR code. Try closer, with the tag filling the frame.";
   } catch { if (msg) msg.textContent = "Couldn't read that photo. Try again."; }
-  finally { URL.revokeObjectURL(url); }
 });
+
 function handleTag(code) {
-  try { navigator.vibrate?.(30); } catch {}
+  try { navigator.vibrate && navigator.vibrate(30); } catch {}
   if (partBy(code)) return openPart(code);
-  if (consBy(code)) return openCons(code);
+  if (S.consumables.find(c => c.tag === code)) return openCons(code);
   openRegister(code);
 }
 
-/* ---------- detail & action sheets ---------- */
+/* ---------- part detail ---------- */
+function qrSvg(text) {
+  if (!window.qrcode) return `<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="#eee"/></svg>`;
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  const n = q.getModuleCount(); let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges" role="img" aria-label="QR code for ${esc(text)}"><rect width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
 function openPart(tag) {
-  const p = partBy(tag); if (!p) return toast("Part not found");
+  const p = partBy(tag); if (!p) return;
   const l = lifeState(p);
   let actions = "";
-  if (p.status === "stock") actions = `<button type="button" class="btn primary block" data-act="fit:${esc(p.tag)}">Fit to car</button><div class="bigbtns"><button type="button" class="btn" data-act="torebuild:${esc(p.tag)}">Send for rebuild</button><button type="button" class="btn danger" data-act="scrap:${esc(p.tag)}">Scrap</button></div>`;
-  if (p.status === "fitted") actions = `<button type="button" class="btn primary block" data-act="remove:${esc(p.tag)}">Remove from car</button>`;
-  if (p.status === "rebuild") actions = `<button type="button" class="btn primary block" data-act="return:${esc(p.tag)}">Back from rebuild</button>`;
+  if (p.status === "stock") actions = `<button class="btn primary block" data-act="fit:${p.tag}">Fit to car</button><div class="bigbtns"><button class="btn" data-act="torebuild:${p.tag}">Send for rebuild</button><button class="btn danger" data-act="scrap:${p.tag}">Scrap</button></div>`;
+  if (p.status === "fitted") actions = `<button class="btn primary block" data-act="remove:${p.tag}">Remove from car</button>`;
+  if (p.status === "rebuild") actions = `<button class="btn primary block" data-act="return:${p.tag}">Back from rebuild</button>`;
   openSheet(esc(p.name), `
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;font-weight:600">
-      <span class="t-${p.status === "fitted" ? "ok" : p.status === "stock" ? "info" : p.status === "rebuild" ? "warn" : "muted"}">${esc(statusText(p))}</span>
-      ${p.lifeMiles ? `<span class="muted">·</span><span class="t-${l.cls}">${Math.round(l.pct * 100)}% life used</span>` : ""}
-    </div>
-    ${p.lifeMiles ? `<div><div style="display:flex;justify-content:space-between" class="small mono"><span>${p.usedMiles} mi used</span><span class="muted">${l.left} mi left of ${p.lifeMiles}</span></div>${lifeBar(p)}</div>` : ""}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${statusPill(p)}${p.lifeMiles ? `<span class="pill ${l.cls}">${Math.round(l.pct * 100)}% life used</span>` : ""}</div>
+    ${p.lifeMiles ? `<div><div style="display:flex;justify-content:space-between" class="small"><span class="mono">${p.usedMiles} mi used</span><span class="muted mono">${l.left} mi left of ${p.lifeMiles}</span></div>${lifeBar(p)}</div>` : ""}
     ${actions}
     <div class="detailgrid">
       <div><span>Supplier</span><b>${esc(p.supplier) || "—"}</b></div>
       <div><span>Part no.</span><b class="mono">${esc(p.partNo) || "—"}</b></div>
       <div><span>Serial</span><b class="mono">${esc(p.serial) || "—"}</b></div>
-      <div><span>Cost</span><b class="mono">${p.cost ? gbp(p.cost) : "—"}</b></div>
+      <div><span>Cost</span><b>${p.cost ? gbp(p.cost) : "—"}</b></div>
     </div>
     <section class="stack"><span class="lbl">History</span><ul class="timeline">${[...p.history].reverse().map(x => `<li><div><div>${esc(x.text)}</div><div class="when">${esc(x.who)} · ${fmtDate(x.t)}</div></div></li>`).join("")}</ul></section>
     <section class="stack"><span class="lbl">Tag label</span><div class="label">${qrSvg(p.tag)}<div><div class="lt">${esc(p.tag)}</div><div class="ln">${esc(p.name)}</div><div class="ls">${esc(p.supplier)} ${esc(p.serial)}</div></div></div></section>`,
-    `<div class="tag" style="margin-bottom:6px">${esc(p.tag)}</div>`);
+    `<div class="tag" style="display:inline-block;margin-bottom:6px">${esc(p.tag)}</div>`);
 }
 
+/* fit */
 function openFit(tag, preset) {
-  const p = partBy(tag); if (!p) return;
+  const p = partBy(tag);
   const opts = POSITIONS.filter(x => x.type === p.type);
-  let sel = preset && opts.some(o => o.id === preset) ? preset : (opts.find(o => !fittedAt(o.id)) || opts[0]).id;
-  openSheet(`Fit ${esc(p.tag)}`, `
-    <p style="margin:0">${esc(p.supplier)} ${esc(p.name)} · <span class="mono">${p.usedMiles}/${p.lifeMiles} mi</span></p>
-    <div class="stack"><span class="lbl">Where is it going?</span><div class="choice">${opts.map(o => { const cur = fittedAt(o.id); return `<button type="button" data-pick="${o.id}" aria-pressed="${sel === o.id}"><div class="pos">${esc(o.label)}</div><div class="s">${cur ? "Replaces " + esc(cur.tag) : "Empty"}</div></button>`; }).join("")}</div></div>
-    <div class="notice" id="fitNote" ${fittedAt(sel) ? "" : "hidden"}>${fittedAt(sel) ? `${esc(fittedAt(sel).tag)} comes off and goes back to stock.` : ""}</div>
-    <button type="button" class="btn primary block" id="doFit">Confirm fit to ${esc(posLabel(sel))}</button>`);
-  $("#sheetBody").querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => {
-    sel = b.dataset.pick;
-    $("#sheetBody").querySelectorAll("[data-pick]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.pick === sel)));
-    const cur = fittedAt(sel), n = $("#fitNote");
-    n.hidden = !cur; if (cur) n.textContent = `${cur.tag} comes off and goes back to stock. Scan it afterwards to send it for rebuild if needed.`;
-    $("#doFit").textContent = `Confirm fit to ${posLabel(sel)}`;
-  }));
-  $("#doFit").addEventListener("click", () => {
-    const cur = fittedAt(sel);
-    if (cur) { cur.status = "stock"; cur.position = null; cur.history.push({ t: nowIso(), who: S.mechanic, text: `Removed from ${posLabel(sel)} (swapped for ${p.tag})` }); }
-    p.status = "fitted"; p.position = sel; p.history.push({ t: nowIso(), who: S.mechanic, text: `Fitted to ${posLabel(sel)}` });
-    logAct(`${p.tag} ${p.name} fitted to ${posLabel(sel)}` + (cur ? ` (replaced ${cur.tag})` : ""));
-    save(); closeSheet(); render(); toast(`${p.tag} fitted to ${posLabel(sel)}`);
-  });
+  let sel = preset || (opts.find(o => !fittedAt(o.id)) || opts[0]).id;
+  const draw = () => {
+    openSheet(`Fit ${esc(p.tag)}`, `
+      <p style="margin:0">${esc(p.supplier)} ${esc(p.name)} · <span class="mono">${p.usedMiles}/${p.lifeMiles} mi</span></p>
+      <div class="stack"><span class="lbl">Where is it going?</span><div class="choice">${opts.map(o => { const cur = fittedAt(o.id); return `<button data-pick="${o.id}" aria-pressed="${sel === o.id}"><div class="pos">${esc(o.label)}</div><div class="s">${cur ? "Replaces " + esc(cur.tag) : "Empty"}</div></button>`; }).join("")}</div></div>
+      ${fittedAt(sel) ? `<div class="notice">${esc(fittedAt(sel).tag)} comes off and goes back to stock. Scan it afterwards to send it for rebuild if needed.</div>` : ""}
+      <button class="btn primary block" id="doFit">Confirm fit to ${esc(posLabel(sel))}</button>`);
+    $("#sheet").querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { sel = b.dataset.pick; draw(); });
+    $("#doFit").onclick = () => {
+      const cur = fittedAt(sel);
+      if (cur) { cur.status = "stock"; cur.position = null; cur.history.push({ t: nowIso(), who: S.mechanic, text: `Removed from ${posLabel(sel)} (swapped for ${p.tag})` }); }
+      p.status = "fitted"; p.position = sel; p.history.push({ t: nowIso(), who: S.mechanic, text: `Fitted to ${posLabel(sel)}` });
+      logAct(`${p.tag} ${p.name} fitted to ${posLabel(sel)}` + (cur ? ` (replaced ${cur.tag})` : ""));
+      save(); closeSheet(); render(); toast(`${p.tag} fitted to ${posLabel(sel)}`);
+    };
+  };
+  draw();
 }
 
+/* remove */
 function openRemove(tag) {
-  const p = partBy(tag); if (!p) return;
-  let reason = "Scheduled", dest = lifeState(p).cls === "ok" ? "stock" : "rebuild";
-  openSheet(`Remove ${esc(p.tag)}`, `
-    <p style="margin:0">${esc(p.name)} from <b>${esc(posLabel(p.position))}</b> · <span class="mono">${p.usedMiles}/${p.lifeMiles} mi</span></p>
-    <div class="stack"><span class="lbl">Why?</span><div class="chips">${["Scheduled", "Damaged", "Failed", "Swap"].map(r => `<button type="button" class="chip" data-r="${r}" aria-pressed="${reason === r}">${r}</button>`).join("")}</div></div>
-    <div class="stack"><span class="lbl">Where does it go?</span><div class="chips">${[["stock", "Back to stock"], ["rebuild", "Send for rebuild"], ["scrapped", "Scrap"]].map(([k, l]) => `<button type="button" class="chip" data-d="${k}" aria-pressed="${dest === k}">${l}</button>`).join("")}</div></div>
-    <div class="field"><label for="rmNote">Note (optional)</label><textarea id="rmNote" placeholder="e.g. bent on SS4, leaking at top mount"></textarea></div>
-    <button type="button" class="btn primary block" id="doRm">Confirm removal</button>`);
-  $("#sheetBody").querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => { reason = b.dataset.r; $("#sheetBody").querySelectorAll("[data-r]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.r === reason))); }));
-  $("#sheetBody").querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => { dest = b.dataset.d; $("#sheetBody").querySelectorAll("[data-d]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.d === dest))); }));
-  $("#doRm").addEventListener("click", () => {
-    const n = $("#rmNote").value.trim(), from = posLabel(p.position);
-    p.status = dest; p.position = null;
-    const dl = { stock: "back to stock", rebuild: "sent for rebuild", scrapped: "scrapped" }[dest];
-    p.history.push({ t: nowIso(), who: S.mechanic, text: `Removed from ${from} · ${reason} · ${dl}${n ? " · " + n : ""}` });
-    logAct(`${p.tag} ${p.name} removed from ${from} (${reason.toLowerCase()}), ${dl}`);
-    save(); closeSheet(); render(); toast(`${p.tag} removed, ${dl}`);
-  });
+  const p = partBy(tag); let reason = "Scheduled", dest = lifeState(p).cls === "ok" ? "stock" : "rebuild";
+  const draw = () => {
+    const note = $("#rmNote")?.value || "";
+    openSheet(`Remove ${esc(p.tag)}`, `
+      <p style="margin:0">${esc(p.name)} from <b>${esc(posLabel(p.position))}</b> · <span class="mono">${p.usedMiles}/${p.lifeMiles} mi</span></p>
+      <div class="stack"><span class="lbl">Why?</span><div class="chips">${["Scheduled", "Damaged", "Failed", "Swap"].map(r => `<button class="chip" data-r="${r}" aria-pressed="${reason === r}">${r}</button>`).join("")}</div></div>
+      <div class="stack"><span class="lbl">Where does it go?</span><div class="chips">${[["stock", "Back to stock"], ["rebuild", "Send for rebuild"], ["scrapped", "Scrap"]].map(([k, l]) => `<button class="chip" data-d="${k}" aria-pressed="${dest === k}">${l}</button>`).join("")}</div></div>
+      <div class="field"><label for="rmNote">Note (optional)</label><textarea id="rmNote" placeholder="e.g. bent on SS4, leaking at top mount">${esc(note)}</textarea></div>
+      <button class="btn primary block" id="doRm">Confirm removal</button>`);
+    $("#sheet").querySelectorAll("[data-r]").forEach(b => b.onclick = () => { reason = b.dataset.r; draw(); });
+    $("#sheet").querySelectorAll("[data-d]").forEach(b => b.onclick = () => { dest = b.dataset.d; draw(); });
+    $("#doRm").onclick = () => {
+      const n = $("#rmNote").value.trim(); const from = posLabel(p.position);
+      p.status = dest; p.position = null;
+      const dl = { stock: "back to stock", rebuild: "sent for rebuild", scrapped: "scrapped" }[dest];
+      p.history.push({ t: nowIso(), who: S.mechanic, text: `Removed from ${from} · ${reason} · ${dl}${n ? " · " + n : ""}` });
+      logAct(`${p.tag} ${p.name} removed from ${from} (${reason.toLowerCase()}), ${dl}`);
+      save(); closeSheet(); render(); toast(`${p.tag} removed, ${dl}`);
+    };
+  };
+  draw();
 }
 
 function setStatus(tag, status, text) {
-  const p = partBy(tag); if (!p) return;
-  p.status = status; if (status !== "fitted") p.position = null;
-  p.history.push({ t: nowIso(), who: S.mechanic, text });
+  const p = partBy(tag); p.status = status; p.history.push({ t: nowIso(), who: S.mechanic, text });
   logAct(`${p.tag} ${p.name}: ${text.toLowerCase()}`); save(); closeSheet(); render(); toast(`${p.tag}: ${text}`);
 }
 
 function openReturn(tag) {
-  const p = partBy(tag); if (!p) return;
-  openSheet("Back from rebuild", `
+  const p = partBy(tag);
+  openSheet(`Back from rebuild`, `
     <p style="margin:0"><span class="tag">${esc(p.tag)}</span> ${esc(p.supplier)} ${esc(p.name)}</p>
     <div class="notice">Life resets to 0 stage miles and the part goes into stock.</div>
-    <div class="field"><label for="rbCost">Rebuild cost (£)</label><input id="rbCost" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 380"></div>
-    <button type="button" class="btn primary block" id="doRet">Confirm</button>`);
-  $("#doRet").addEventListener("click", () => {
-    const c = Math.max(0, Number($("#rbCost").value) || 0);
+    <div class="field"><label for="rbCost">Rebuild cost (£)</label><input id="rbCost" type="number" inputmode="decimal" placeholder="e.g. 380"></div>
+    <button class="btn primary block" id="doRet">Confirm</button>`);
+  $("#doRet").onclick = () => {
+    const c = Number($("#rbCost").value) || 0;
     p.usedMiles = 0; setStatus(tag, "stock", "Back from rebuild" + (c ? " · " + gbp(c) : ""));
-  });
-}
-
-function openCons(tag) {
-  const c = consBy(tag); if (!c) return;
-  openSheet(esc(c.name), `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px">
-      <div><div class="lbl">In stock</div><div id="consSt" class="small ${c.qty < c.min ? "t-warn" : "t-ok"}" style="font-weight:700;margin-top:2px">${c.qty < c.min ? `Below ${c.min}` : "OK"}</div></div>
-      <div class="qty"><button type="button" data-q="-1" aria-label="One fewer">−</button><b id="consQty">${c.qty}</b><button type="button" data-q="1" aria-label="One more">+</button></div>
-    </div>
-    <button type="button" class="btn primary block" id="useOne" ${c.qty ? "" : "disabled"}>Used 1 on the car</button>
-    <p class="small muted" style="margin:0">Consumables are counted, not tracked one by one. Keep at least ${c.min} in the truck.</p>`,
-    `<div class="tag" style="margin-bottom:6px">${esc(c.tag)}</div>`);
-  const syncCons = () => {
-    $("#consQty").textContent = c.qty;
-    const st = $("#consSt"); st.className = `small ${c.qty < c.min ? "t-warn" : "t-ok"}`; st.textContent = c.qty < c.min ? `Below ${c.min}` : "OK";
-    $("#useOne").disabled = c.qty <= 0;
   };
-  $("#sheetBody").querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => { c.qty = Math.max(0, c.qty + Number(b.dataset.q)); save(); render(); syncCons(); }));
-  $("#useOne").addEventListener("click", () => { if (!c.qty) return; c.qty--; logAct(`Used 1 × ${c.name} (${c.qty} left)`); save(); closeSheet(); render(); toast(`${c.name}: ${c.qty} left`); });
 }
 
+/* consumables */
+function openCons(tag) {
+  const c = S.consumables.find(x => x.tag === tag);
+  const draw = () => {
+    openSheet(esc(c.name), `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px">
+        <div><div class="lbl">In stock</div>${c.qty < c.min ? `<span class="pill warn">Below ${c.min}</span>` : `<span class="pill ok">OK</span>`}</div>
+        <div class="qty"><button data-q="-1" aria-label="One fewer">−</button><b>${c.qty}</b><button data-q="1" aria-label="One more">+</button></div>
+      </div>
+      <button class="btn primary block" id="useOne" ${c.qty ? "" : "disabled"}>Used 1 on the car</button>
+      <p class="small muted" style="margin:0">Consumables are counted, not tracked one by one. Keep at least ${c.min} in the truck.</p>`,
+      `<div class="tag" style="display:inline-block;margin-bottom:6px">${esc(c.tag)}</div>`);
+    $("#sheet").querySelectorAll("[data-q]").forEach(b => b.onclick = () => { c.qty = Math.max(0, c.qty + Number(b.dataset.q)); save(); render(); draw(); });
+    $("#useOne").onclick = () => { c.qty--; logAct(`Used 1 × ${c.name} (${c.qty} left)`); save(); closeSheet(); render(); toast(`${c.name}: ${c.qty} left`); };
+  };
+  draw();
+}
+
+/* register */
 function openRegister(code) {
-  const ok = /^RT-\d{4}$/.test(code || "") && !partBy(code) && !consBy(code);
+  const ok = /^RT-\d{4}$/.test(code || "") && !partBy(code);
   const next = tagCode(nextFree());
   const preName = ok ? (S.tagNames[code] || "") : "";
   const preType = guessType(preName);
   openSheet(code ? "New tag" : "Register a part", `
     ${code ? `<div class="notice">Tag <span class="mono">${esc(code)}</span> isn't registered yet${preName ? `. It was printed as <b>${esc(preName)}</b>` : ""}. Add the part it's stuck to.</div>` : ""}
-    <div id="regErr" class="notice crit" hidden></div>
     <form class="stack" id="regForm">
       <div class="grid2">
         <div class="field"><label for="rTag">Tag</label><input id="rTag" class="mono" value="${esc(ok ? code : next)}" required></div>
@@ -956,55 +787,55 @@ function openRegister(code) {
         <div class="field"><label for="rSer">Serial</label><input id="rSer" class="mono"></div>
       </div>
       <div class="grid2">
-        <div class="field"><label for="rLife">Life (stage mi)</label><input id="rLife" type="number" inputmode="numeric" min="0" value="300"></div>
-        <div class="field"><label for="rCost">Cost (£)</label><input id="rCost" type="number" inputmode="decimal" min="0" step="any"></div>
+        <div class="field"><label for="rLife">Life (stage mi)</label><input id="rLife" type="number" inputmode="numeric" value="300"></div>
+        <div class="field"><label for="rCost">Cost (£)</label><input id="rCost" type="number" inputmode="decimal"></div>
       </div>
+      <p class="small muted" style="margin:0"><b>Tag</b> is your own ID for this part, held in its QR sticker. The next free number is filled in; only change it to match a sticker you've already put on the part. <b>Serial</b> is the maker's number stamped on the part.</p>
       <button class="btn primary block" type="submit">Add to stock</button>
     </form>`);
   $("#regForm").addEventListener("submit", e => {
     e.preventDefault();
-    const tag = $("#rTag").value.trim().toUpperCase(), err = $("#regErr");
-    if (!tag || partBy(tag) || consBy(tag)) { err.textContent = tag ? `Tag ${tag} is already in use.` : "Enter a tag code."; err.hidden = false; return; }
-    const p = { tag, name: $("#rName").value.trim(), type: $("#rType").value, partNo: "", serial: $("#rSer").value.trim(), supplier: $("#rSup").value.trim(), cost: Math.max(0, Number($("#rCost").value) || 0), lifeMiles: Math.max(0, Number($("#rLife").value) || 0), usedMiles: 0, status: "stock", position: null, history: [{ t: nowIso(), who: S.mechanic, text: "Registered and added to stock" }] };
+    const tag = $("#rTag").value.trim().toUpperCase();
+    if (partBy(tag)) { $("#rTag").setCustomValidity("That tag is already in use"); $("#rTag").reportValidity(); return; }
+    const p = { tag, name: $("#rName").value.trim(), type: $("#rType").value, partNo: "", serial: $("#rSer").value.trim(), supplier: $("#rSup").value.trim(), cost: Number($("#rCost").value) || 0, lifeMiles: Number($("#rLife").value) || 0, usedMiles: 0, status: "stock", position: null, history: [{ t: nowIso(), who: S.mechanic, text: "Registered and added to stock" }] };
     S.parts.push(p); logAct(`${tag} ${p.name} registered`); save(); render(); openPart(tag); toast(`${tag} added to stock`);
   });
-  $("#rTag").addEventListener("input", () => { $("#regErr").hidden = true; });
+  $("#rTag").addEventListener("input", e => e.target.setCustomValidity(""));
 }
 
+/* event */
 function openEvent() {
   const fitted = S.parts.filter(p => p.status === "fitted");
   openSheet("Log an event", `
     <form class="stack" id="evForm">
       <div class="field"><label for="evName">Event</label><input id="evName" placeholder="e.g. Rally North Wales" required autofocus></div>
       <div class="grid2">
-        <div class="field"><label for="evDate">Date</label><input id="evDate" type="date" value="${todayIso()}" required></div>
+        <div class="field"><label for="evDate">Date</label><input id="evDate" type="date" value="${addDays(0)}" required></div>
         <div class="field"><label for="evMiles">Stage miles</label><input id="evMiles" type="number" inputmode="numeric" min="1" placeholder="50" required></div>
       </div>
       <div class="notice" id="evPrev">Adds the stage miles to all ${fitted.length} parts on the car.</div>
       <button class="btn primary block" type="submit">Log event</button>
     </form>`);
   $("#evMiles").addEventListener("input", e => {
-    const m = Math.max(0, Number(e.target.value) || 0);
-    const tip = fitted.filter(p => p.lifeMiles > 0 && lifeState(p).cls !== "crit" && (p.usedMiles + m) / p.lifeMiles >= .9);
-    $("#evPrev").innerHTML = `Adds ${m} mi to all ${fitted.length} parts on the car.` + (tip.length ? `<br><b class="t-crit">This pushes ${tip.map(p => esc(p.name + " (" + posLabel(p.position) + ")")).join(", ")} into the red.</b>` : "");
+    const m = Number(e.target.value) || 0;
+    const tip = fitted.filter(p => p.lifeMiles && lifeState(p).cls !== "crit" && (p.usedMiles + m) / p.lifeMiles >= .9);
+    $("#evPrev").textContent = `Adds ${m} mi to all ${fitted.length} parts on the car.` + (tip.length ? ` This pushes ${tip.map(p => p.name + " (" + posLabel(p.position) + ")").join(", ")} into the red.` : "");
   });
   $("#evForm").addEventListener("submit", e => {
     e.preventDefault();
-    const name = $("#evName").value.trim(), m = Math.max(1, Math.round(Number($("#evMiles").value) || 0)), date = $("#evDate").value;
-    if (!name || !date) return;
+    const name = $("#evName").value.trim(), m = Number($("#evMiles").value) || 0, date = $("#evDate").value;
     fitted.forEach(p => { p.usedMiles += m; p.history.push({ t: nowIso(), who: S.mechanic, text: `${name}: +${m} mi` }); });
     S.events.unshift({ name, date, miles: m }); logAct(`${name} logged · ${m} stage miles`);
     save(); closeSheet(); render(); toast(`${m} stage miles added to ${fitted.length} parts`);
   });
 }
 
-function openSafety(id) {
-  const isNew = id === "new";
-  const x = isNew ? { id: `sf-${Date.now()}`, name: "", detail: "", date: addDays(365) } : S.safety.find(s => s.id === id);
-  if (!x) return;
+/* safety edit */
+function openSafety(i) {
+  const isNew = i === "new"; const x = isNew ? { name: "", detail: "", date: addDays(365) } : S.safety[+i];
   openSheet(isNew ? "Add a date" : esc(x.name), `
     <form class="stack" id="sfForm">
-      <div class="field"><label for="sfName">Item</label><input id="sfName" value="${esc(x.name)}" placeholder="e.g. Co-driver FHR" required autofocus></div>
+      <div class="field"><label for="sfName">Item</label><input id="sfName" value="${esc(x.name)}" placeholder="e.g. Co-driver FHR" required></div>
       <div class="field"><label for="sfDet">Detail</label><input id="sfDet" value="${esc(x.detail)}" placeholder="e.g. FIA 8858-2010 · homologation"></div>
       <div class="field"><label for="sfDate">Expires or due</label><input id="sfDate" type="date" value="${esc(x.date)}" required></div>
       <button class="btn primary block" type="submit">${isNew ? "Add" : "Save"}</button>
@@ -1012,62 +843,70 @@ function openSafety(id) {
     </form>`);
   $("#sfForm").addEventListener("submit", e => {
     e.preventDefault();
-    const v = { id: x.id, name: $("#sfName").value.trim(), detail: $("#sfDet").value.trim(), date: $("#sfDate").value };
-    if (isNew) S.safety.push(v); else Object.assign(x, v);
+    const v = { name: $("#sfName").value.trim(), detail: $("#sfDet").value.trim(), date: $("#sfDate").value };
+    if (isNew) S.safety.push(v); else S.safety[+i] = v;
     save(); closeSheet(); render(); toast(isNew ? "Date added" : "Saved");
   });
-  $("#sfDel")?.addEventListener("click", () => { S.safety = S.safety.filter(s => s.id !== x.id); save(); closeSheet(); render(); toast("Deleted"); });
+  $("#sfDel")?.addEventListener("click", () => { S.safety.splice(+i, 1); save(); closeSheet(); render(); toast("Deleted"); });
 }
 
 function openWho() {
   openSheet("Your name", `
     <p class="muted" style="margin:0">Your name is added to everything you do in the app, such as fitting or removing a part, so the history shows who did it.</p>
-    <form class="field" id="whoForm"><label for="whoIn">Name</label><div style="display:flex;gap:8px"><input id="whoIn" value="${esc(S.mechanic)}" maxlength="20" autocomplete="name" style="flex:1;min-width:0" required autofocus><button class="btn primary" type="submit">Save</button></div></form>`);
+    <form class="field" id="whoForm"><label for="whoIn">Name</label><div style="display:flex;gap:8px"><input id="whoIn" value="${esc(S.mechanic)}" maxlength="20" autocomplete="name" style="flex:1;min-width:0" required><button class="btn primary" type="submit">Save</button></div></form>`);
   $("#whoForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#whoIn").value.trim(); if (v) { S.mechanic = v; save(); closeSheet(); render(); toast("Name saved"); } });
 }
 
-/* ---------- backup & restore ---------- */
+/* ---------- backup and restore ---------- */
 const backupText = () => JSON.stringify({ app: "rallytrack", version: 1, exported: nowIso(), data: S }, null, 2);
 function openBackup(msg) {
   openSheet("Back up or restore", `
-    <p style="margin:0">Everything lives on this phone. Save a backup file now and then, and keep it somewhere safe.</p>
+    <p style="margin:0">Everything lives on this phone. Save a backup file now and then, and keep it somewhere safe (email it to yourself, or put it in cloud storage).</p>
     <div class="notice">${S.lastBackup ? "Last backup: " + esc(fmtDate(S.lastBackup)) : "No backup saved yet."}</div>
-    ${msg ? `<div class="notice warn">${esc(msg)}</div>` : ""}
-    <button type="button" class="btn primary block" data-act="dobackup">Save backup file</button>
-    <button type="button" class="btn block" data-act="copybackup">Copy backup as text</button>
-    <div class="stack" style="padding-top:12px;border-top:1px solid var(--line)"><span class="lbl">Restore</span>
-      <button type="button" class="btn block" data-act="pickrestore">Restore from a backup file</button>
+    ${msg ? `<div class="notice" style="background:var(--warn-soft)">${esc(msg)}</div>` : ""}
+    <button class="btn primary block" data-act="dobackup">Save backup file</button>
+    <button class="btn block" data-act="copybackup">Copy backup as text</button>
+    <div class="stack"><span class="lbl">Restore</span>
+      <button class="btn block" data-act="pickrestore">Restore from a backup file</button>
       <div class="field"><label for="pasteIn">Or paste backup text</label><textarea id="pasteIn" class="mono" placeholder="Paste the copied backup here" style="font-size:13px"></textarea></div>
-      <button type="button" class="btn block" data-act="pasterestore">Restore from pasted text</button>
-    </div>`);
+      <button class="btn block" data-act="pasterestore">Restore from pasted text</button>
+    </div>
+    <p class="small muted" style="margin:0">Restoring replaces everything on this phone. You'll see what's in the backup first.</p>`);
 }
 function doBackup() {
   try {
-    S.lastBackup = todayIso(); save();
+    const d = new Date(), stamp = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    S.lastBackup = d.toISOString().slice(0, 10); save();
     const url = URL.createObjectURL(new Blob([backupText()], { type: "application/json" }));
-    const a = document.createElement("a"); a.href = url; a.download = "rallytrack-backup-" + todayIso() + ".json";
+    const a = document.createElement("a"); a.href = url; a.download = "rallytrack-backup-" + stamp + ".json";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
     toast("Backup saved to your downloads"); render(); openBackup();
   } catch { openBackup("Couldn't save a file here. Use Copy backup as text instead."); }
 }
 async function copyBackup() {
-  try { await navigator.clipboard.writeText(backupText()); S.lastBackup = todayIso(); save(); render(); openBackup(); toast("Backup copied."); }
+  const t = backupText();
+  try { await navigator.clipboard.writeText(t); S.lastBackup = new Date().toISOString().slice(0, 10); save(); render(); openBackup(); toast("Backup copied. Paste it into a note or email."); }
   catch { openBackup("Couldn't copy automatically. Use Save backup file instead."); }
 }
 function confirmRestore(text) {
-  let raw; try { raw = JSON.parse(text); } catch { return openBackup("That isn't a RallyTrack backup. Check you chose the right file."); }
-  const data = normalizeState(raw);
-  if (!data) return openBackup("That isn't a RallyTrack backup. Check you chose the right file.");
+  let d; try { d = JSON.parse(text); } catch { return openBackup("That isn't a RallyTrack backup. Check you chose the right file."); }
+  const data = d && d.app === "rallytrack" && d.data ? d.data : d;
+  const ok = data && typeof data === "object" && data.car && typeof data.car === "object" && ["parts", "consumables", "safety", "events"].every(k => Array.isArray(data[k]));
+  if (!ok) return openBackup("That isn't a RallyTrack backup. Check you chose the right file.");
   openSheet("Restore this backup?", `
     <div class="detailgrid">
       <div><span>Car</span><b>${esc(data.car.name || "—")}</b></div>
-      <div><span>Saved</span><b>${raw.exported ? esc(fmtDate(raw.exported)) : "—"}</b></div>
-      <div><span>Parts</span><b class="mono">${data.parts.length}</b></div>
-      <div><span>Safety dates</span><b class="mono">${data.safety.length}</b></div>
+      <div><span>Saved</span><b>${d.exported ? esc(fmtDate(d.exported)) : "—"}</b></div>
+      <div><span>Parts</span><b>${data.parts.length}</b></div>
+      <div><span>Safety dates</span><b>${data.safety.length}</b></div>
     </div>
-    <div class="notice warn">This replaces everything on this phone with the backup.</div>
-    <div class="bigbtns"><button type="button" class="btn" data-act="backup">Cancel</button><button type="button" class="btn primary" id="doRestore">Replace everything</button></div>`);
-  $("#doRestore").addEventListener("click", () => { S = data; T = null; save(); closeSheet(); render(); toast("Backup restored"); });
+    <div class="notice" style="background:var(--warn-soft)">This replaces everything on this phone with the backup.</div>
+    <div class="bigbtns"><button class="btn" data-act="backup">Cancel</button><button class="btn primary" id="doRestore">Replace everything</button></div>`);
+  $("#doRestore").onclick = () => {
+    S = data; S.log = Array.isArray(S.log) ? S.log : []; S.tagNames = S.tagNames || {}; S.lastPrinted = S.lastPrinted || 0;
+    S.mechanic = typeof S.mechanic === "string" && S.mechanic ? S.mechanic : "Dave"; T = null;
+    save(); closeSheet(); render(); toast("Backup restored");
+  };
 }
 $("#restoreInput").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
@@ -1075,14 +914,14 @@ $("#restoreInput").addEventListener("change", async e => {
 });
 
 function openReset() {
-  openSheet("Start fresh?", `<p style="margin:0">This clears the sample car, parts, dates and history from this phone so you can enter your own.</p>
-    <div class="bigbtns"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="doClear">Clear everything</button></div>
-    <button type="button" class="linkbtn" id="doSample" style="display:block;margin:8px auto 0">Reload the sample car instead</button>`);
-  $("#doClear").addEventListener("click", () => {
+  openSheet("Start fresh?", `<p style="margin:0">This clears the sample car, parts, dates and history from this phone, so you can enter your own. Save a backup first if you want to keep anything.</p>
+    <div class="bigbtns"><button class="btn" data-close>Cancel</button><button class="btn primary" id="doClear">Clear everything</button></div>
+    <button class="linkbtn" id="doSample" style="align-self:center">Reload the sample car instead</button>`);
+  $("#doClear").onclick = () => {
     S = { mechanic: S.mechanic, car: { name: "", number: "", cls: "" }, parts: [], consumables: [], safety: [], events: [], log: [], tagNames: {}, lastPrinted: 0, lastBackup: null };
     T = null; partsFilter = "fitted"; save(); render(); openCarSetup(true);
-  });
-  $("#doSample").addEventListener("click", () => { const who = S.mechanic; S = seed(); S.mechanic = who; T = null; save(); closeSheet(); render(); toast("Sample car loaded"); });
+  };
+  $("#doSample").onclick = () => { const who = S.mechanic; S = seed(); S.mechanic = who; S.tagNames = {}; S.lastPrinted = 0; S.lastBackup = null; T = null; save(); closeSheet(); render(); toast("Sample car loaded"); };
 }
 
 function openCarSetup(first) {
@@ -1091,7 +930,7 @@ function openCarSetup(first) {
     <form class="stack" id="carForm">
       <div class="field"><label for="cName">Car</label><input id="cName" value="${esc(S.car.name)}" placeholder="e.g. Ford Fiesta R2" maxlength="40" required autofocus></div>
       <div class="grid2">
-        <div class="field"><label for="cNum">Number</label><input id="cNum" class="mono" value="${esc(S.car.number)}" placeholder="47" maxlength="4"></div>
+        <div class="field"><label for="cNum">Number</label><input id="cNum" value="${esc(S.car.number)}" placeholder="47" maxlength="4"></div>
         <div class="field"><label for="cCls">Class or event</label><input id="cCls" value="${esc(S.car.cls)}" placeholder="e.g. Clubman" maxlength="30"></div>
       </div>
       <button class="btn primary block" type="submit">Save</button>
@@ -1104,8 +943,8 @@ function openAddCons() {
     <form class="stack" id="consForm">
       <div class="field"><label for="kName">Name</label><input id="kName" placeholder="e.g. Brake fluid 500 ml" maxlength="40" required autofocus></div>
       <div class="grid2">
-        <div class="field"><label for="kQty">In stock</label><input id="kQty" class="mono" type="number" inputmode="numeric" min="0" value="1"></div>
-        <div class="field"><label for="kMin">Keep at least</label><input id="kMin" class="mono" type="number" inputmode="numeric" min="0" value="1"></div>
+        <div class="field"><label for="kQty">In stock</label><input id="kQty" type="number" inputmode="numeric" min="0" value="1"></div>
+        <div class="field"><label for="kMin">Keep at least</label><input id="kMin" type="number" inputmode="numeric" min="0" value="1"></div>
       </div>
       <button class="btn primary block" type="submit">Add</button>
     </form>`);
@@ -1119,33 +958,32 @@ function openAddCons() {
 
 /* ---------- action routing ---------- */
 document.addEventListener("click", e => {
-  const f = e.target.closest("[data-filter]");
-  if (f) { partsFilter = f.dataset.filter; render(); return; }
-  const el = e.target.closest("[data-act]");
-  if (!el) return;
+  const f = e.target.closest("[data-filter]"); if (f) { partsFilter = f.dataset.filter; render(); return; }
+  const el = e.target.closest("[data-act]"); if (!el) return;
   const [a, v] = el.dataset.act.split(/:(.*)/s);
   ({
     scan: openScan, event: openEvent, reset: openReset,
-    backup: () => openBackup(), carsetup: () => openCarSetup(false), addcons: openAddCons,
-    dobackup: doBackup, copybackup: copyBackup, pickrestore: () => $("#restoreInput").click(),
-    pasterestore: () => { const t = ($("#pasteIn").value || "").trim(); t ? confirmRestore(t) : openBackup("Paste the backup text first."); },
+    backup: () => openBackup(), carsetup: () => openCarSetup(false), addcons: openAddCons, dobackup: doBackup, copybackup: copyBackup, pickrestore: () => $("#restoreInput").click(),
+    pasterestore: () => { const v = ($("#pasteIn").value || "").trim(); v ? confirmRestore(v) : openBackup("Paste the backup text first."); },
     tags: () => { T = null; setTab("tags"); }, print: printTags,
     photo: () => { stopCam(); $("#photoInput").click(); },
-    tag: () => handleTag(v), part: () => openPart(v), cons: () => openCons(v),
-    tab: () => setTab(v), register: () => openRegister(v || null),
-    fit: () => openFit(v), remove: () => openRemove(v), return: () => openReturn(v),
+    tag: () => handleTag(v),
+    part: () => openPart(v),
+    cons: () => openCons(v),
+    tab: () => setTab(v),
+    register: () => openRegister(v || null),
+    fit: () => openFit(v),
+    remove: () => openRemove(v),
+    return: () => openReturn(v),
     torebuild: () => setStatus(v, "rebuild", "Sent for rebuild"),
     scrap: () => setStatus(v, "scrapped", "Scrapped"),
     safety: () => openSafety(v),
-    emptyslot: () => {
-      const pos = POS_MAP.get(v); if (!pos) return;
-      const st = S.parts.filter(p => p.status === "stock" && p.type === pos.type);
-      st.length ? openFit(st[0].tag, v) : openScan();
-    },
+    emptyslot: () => { const st = S.parts.filter(p => p.status === "stock" && p.type === POSITIONS.find(x => x.id === v).type); st.length ? openFit(st[0].tag, v) : openScan(); },
   })[a]?.();
 });
 $("#scanBtn").addEventListener("click", openScan);
 $("#whoBtn").addEventListener("click", openWho);
+
 render();
 </script>
 </body>
